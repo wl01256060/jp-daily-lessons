@@ -204,9 +204,14 @@
     const m = MASCOTS[key];
     return `<img class="mascot ${key}${cls ? " " + cls : ""}" src="${m.file}" alt="${esc(alt == null ? "" : alt)}" ${alt ? "" : 'aria-hidden="true"'} draggable="false" loading="lazy">`;
   }
-  function todaysMascot() {
-    const d = new Date(); const day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+  function mascotFor(d) {
+    d = d || new Date(); const day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
     return MASCOT_ORDER[day % 4];
+  }
+  function todaysMascot() { return mascotFor(new Date()); }
+  function dateOf(str) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || ""));
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
   }
   function emptyState(text, key) {
     return `<div class="empty-state">${mascot(key || "egg", "breathe")}<p>${esc(text)}</p></div>`;
@@ -279,18 +284,14 @@
     const p = L.place || {};
     const T = {};
 
-    // 標題：今日頁直接放在背景上（日期＋主題＋吉祥物探頭）；回顧進來的課用卡片
-    let hero;
-    if (isToday) {
-      const now = new Date(), wd = "日月火水木金土"[now.getDay()], mk = todaysMascot();
-      hero = `<section class="today-head"><div class="today-top"><div>
-        <p class="today-date">${now.getMonth() + 1}月${now.getDate()}日（${wd}）</p>
+    // 標題：直接放在背景上（日期＋主題＋吉祥物探頭），今日頁和回顧進來的課都一樣
+    const d = isToday ? new Date() : dateOf(L.date), mk = mascotFor(d);
+    const dateLine = d ? `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + "年" : ""}${d.getMonth() + 1}月${d.getDate()}日（${"日月火水木金土"[d.getDay()]}）` : esc(L.date || "");
+    let hero = `<section class="today-head"><div class="today-top"><div>
+        <p class="today-date">${dateLine}</p>
         <div class="meta"><span class="pill">${icon(TOPIC_ICONS[L.topic] || "explore", "sm")}${esc(TOPICS[L.topic] || L.topic)}</span></div></div>
         <div class="peek">${mascot(mk, "breathe", MASCOTS[mk].name)}</div></div>
         <h1>${esc(L.title)}</h1>${L.subtitle ? `<p class="sub">${esc(L.subtitle)}</p>` : ""}`;
-    } else hero = `<section class="hero">
-      <div class="meta"><span class="pill">${icon(TOPIC_ICONS[L.topic] || "explore", "sm")}${esc(TOPICS[L.topic] || L.topic)}</span><span class="pill ghost">${esc(fmtDate(L.date))}</span>${p.area ? `<span class="pill ghost">${esc(p.area)}</span>` : ""}</div>
-      <h1>${esc(L.title)}</h1>${L.subtitle ? `<p class="sub">${esc(L.subtitle)}</p>` : ""}`;
     if (p.name) {
       hero += `<div class="hero-place"><div class="body"><div class="jp say place-name" ${sayAttr(p.name)}>${furi(p.name)}</div>${p.zh ? `<div class="sub">${esc(p.zh)}</div>` : ""}</div>
         <a class="btn tonal" href="${esc(mapUrl(p.name, p.area, p.map))}" target="_blank" rel="noopener">${icon("location_on")}地圖</a></div>`;

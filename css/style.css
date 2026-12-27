@@ -403,11 +403,11 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 .sheet-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
 .sheet-head .mascot { width: 44px; height: auto; }
 .sheet-head h2 { margin: 0; }
-.see-you { display: flex; align-items: center; gap: 12px; margin: 18px 0 0; padding: 12px 16px; border-radius: var(--radius); background: var(--accent-soft); }
+.see-you { display: flex; align-items: center; gap: 12px; margin: 18px 0 0; padding: 12px 16px; border-radius: var(--radius); background: var(--card-solid); box-shadow: var(--shadow); border: var(--glass-border); }
 .see-you .mascot { width: 56px; height: auto; flex: none; }
 .see-you b { font-family: var(--jp); font-size: 18px; display: inline-block; padding: 0 6px; margin-left: -6px; }
-.see-you span { display: block; color: var(--accent-text); font-size: 13px; }
-.done-card { text-align: center; background: linear-gradient(135deg, rgba(255, 245, 210, .9), rgba(229, 239, 251, .9)); }
+.see-you span { display: block; color: var(--muted); font-size: 13px; }
+.done-card { text-align: center; }
 .done-row { display: flex; justify-content: center; align-items: flex-end; gap: 6px; margin: 4px 0 8px; }
 .done-row span { display: inline-block; }
 .done-row .mascot { width: 64px; height: auto; display: block; animation-delay: var(--d, 0s); }
