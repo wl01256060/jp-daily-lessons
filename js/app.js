@@ -623,6 +623,8 @@
     const [path, qs] = hash.split("?");
     const parts = path.split("/").map(decodeURIComponent);
     const params = new URLSearchParams(qs || "");
+    const sh = document.getElementById("sheet");
+    if (sh && !sh.hidden) { sh.classList.remove("open"); sh.hidden = true; } // 換頁時關掉設定面板
     if (parts[0] && parts[0] !== "lesson") $app._lesson = null; // 離開課程頁，下次回來從「介紹」開始
     try {
       if (!parts[0]) await viewToday();
