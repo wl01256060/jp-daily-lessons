@@ -428,13 +428,13 @@
 
   /* ---------- vocab list ---------- */
   function filterBar(words, f, lessons) {
-    delete f.topic; // 主題篩選已拿掉，避免舊設定在看不到的地方繼續篩選
+    delete f.topic; delete f.weak; // 主題和「常錯的」篩選已拿掉，避免舊設定在看不到的地方繼續篩選
     const byDate = lessons.slice().sort((x, y) => String(y.date).localeCompare(String(x.date)));
-    // 先選課，再選類型
-    return `<label class="lesson-pick">${icon("event_note", "sm")}<select class="lesson-select" data-f="lesson" aria-label="選擇課別"><option value="">全部課程</option>${byDate.map(l => `<option value="${esc(l.id)}" ${f.lesson === l.id ? "selected" : ""}>${esc(fmtDate(l.date))}・${esc(l.title)}</option>`).join("")}</select>${icon("expand_more", "lp-chev sm")}</label>
-      <div class="chips type-chips" role="group" aria-label="類型"><button class="chip ${!f.tag ? "on" : ""}" data-ftag="">全部</button>
-        ${Object.keys(TAGS).map(t => `<button class="chip ${f.tag === t ? "on" : ""}" data-ftag="${t}">${TAGS[t]}</button>`).join("")}
-        <button class="chip ${f.weak ? "on" : ""}" data-fweak="1">常錯的</button></div>`;
+    // 課別和類型兩個下拉選單放同一排
+    return `<div class="filter-row">
+      <label class="pick pick-lesson">${icon("event_note", "sm pick-ico")}<select data-f="lesson" aria-label="課別"><option value="">全部課程</option>${byDate.map(l => `<option value="${esc(l.id)}" ${f.lesson === l.id ? "selected" : ""}>${esc(fmtDate(l.date))}・${esc(l.title)}</option>`).join("")}</select>${icon("expand_more", "sm pick-chev")}</label>
+      <label class="pick pick-type">${icon("category", "sm pick-ico")}<select data-f="tag" aria-label="類型"><option value="">全部類型</option>${Object.keys(TAGS).map(t => `<option value="${t}" ${f.tag === t ? "selected" : ""}>${TAGS[t]}</option>`).join("")}</select>${icon("expand_more", "sm pick-chev")}</label>
+    </div>`;
   }
   let searchOpen = false;
   async function viewVocab() {
