@@ -309,7 +309,7 @@
     }
     if (L.menu && L.menu.items && L.menu.items.length) {
       h += `<section class="card"><h2>${icon("restaurant_menu")}${esc(L.menu.title || "菜單")}</h2>${L.menu.note ? `<p class="sub">${esc(L.menu.note)}</p>` : ""}
-        <div class="menu">` + L.menu.items.map(it => `<div class="menu-row">${pair(furi(it.ja), it.ja, it.zh)}</div>`).join("") + `</div></section>`;
+        <div class="menu">` + L.menu.items.map((it, i, arr) => (it.group && (i === 0 || arr[i - 1].group !== it.group) ? `<h3 class="menu-group">${esc(it.group)}</h3>` : "") + `<div class="menu-row">${pair(furi(it.ja), it.ja, it.zh)}</div>`).join("") + `</div></section>`;
     }
     if (L.places && L.places.length) {
       h += `<section class="row-section"><div class="row-head"><h2>${icon("location_on")}今日地名</h2><span class="hint">左右滑動</span></div><div class="hscroll">` + L.places.map(pl => `<article class="card place-card">
