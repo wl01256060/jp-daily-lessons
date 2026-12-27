@@ -359,11 +359,10 @@
       tabs.map(t => `<div class="panel" data-panel="${t.id}" ${t.id === lessonTab ? "" : "hidden"}>${T[t.id]}</div>`).join("");
   }
   function vocabRow(w) {
-    const t = w.tag || "word";
     const word = `<span class="w">${esc(plain(w.ja))}</span><span class="kana">${esc(w.kana || "")}</span>`;
     return `<div class="vocab-item">
       <div class="pair"><div class="ja say" ${sayAttr(w.kana || w.ja)}>${word}</div>
-        <div class="zh">${esc(w.zh)}<span class="tag ${esc(t)}">${esc(TAGS[t] || t)}</span></div></div>
+        <div class="zh">${esc(w.zh)}</div></div>
       ${w.ex ? `<div class="pair stack ex"><div class="ja say" ${sayAttr(w.ex)}>${furi(w.ex)}</div><div class="zh">${esc(w.exZh || "")}</div></div>` : ""}
     </div>`;
   }

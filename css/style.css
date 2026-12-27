@@ -205,8 +205,8 @@ body.hide-zh .zh.peek { filter: none; }
 
 /* 點日文就念 */
 .say { cursor: pointer; border-radius: 10px; -webkit-tap-highlight-color: transparent; transition: background .15s, box-shadow .15s; }
-.pair > .ja.say, .place-name.say { background: var(--say); }
-.say:hover { background: var(--say-on); }
+/* 不加底色；滑鼠移過去時文字變藍，念的時候整行淡藍底 */
+.say:hover { color: var(--accent-text); }
 .say:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .say.speaking { background: var(--say-on) !important; box-shadow: inset 3px 0 0 var(--accent); }
 .listen { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 44px; padding: 12px 24px; }
@@ -256,7 +256,7 @@ body.hide-zh .zh.peek { filter: none; }
 .bubble { flex: 1; min-width: 0; border-radius: 4px 18px 18px 18px; padding: 8px 14px 10px; background: rgba(120, 125, 150, .07); }
 .line.me .bubble { background: var(--accent-soft); }
 .bubble .pair.stack > .ja { background: transparent; }
-.bubble .pair.stack > .ja.speaking, .bubble .pair.stack > .ja:hover { background: rgba(255, 255, 255, .7) !important; }
+.bubble .pair.stack > .ja.speaking { background: rgba(255, 255, 255, .7) !important; }
 .note { font-size: 13px; color: var(--amber); margin-top: 6px; display: flex; gap: 4px; }
 
 /* 地名 */
@@ -266,7 +266,7 @@ body.hide-zh .zh.peek { filter: none; }
 .hscroll { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 16px 12px; margin: 0 -16px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .hscroll::-webkit-scrollbar { display: none; }
 .place-card { flex: none; width: min(78%, 280px); scroll-snap-align: start; margin: 0; display: flex; flex-direction: column; gap: 4px; }
-.place-say { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 4px 8px; margin: -4px -8px 0; background: var(--say); }
+.place-say { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 4px 8px; margin: -4px -8px 0; }
 .place-card .pl-ja { font-family: var(--jp); font-size: 22px; font-weight: 700; }
 .place-card .kana { font-family: var(--jp); color: var(--accent-text); font-size: 14px; }
 .place-card .zh { font-size: 13px; color: var(--muted); }
@@ -286,7 +286,7 @@ body.hide-zh .zh.peek { filter: none; }
 .vocab-item .kana { font-family: var(--jp); color: var(--muted); font-size: 13px; margin-left: 6px; }
 .vocab-item .pair.ex { margin-top: 4px; }
 .vocab-item .pair.ex > .ja { font-size: 14px; color: var(--muted); line-height: 1.8; background: transparent; }
-.vocab-item .pair.ex > .ja:hover, .vocab-item .pair.ex > .ja.speaking { background: var(--say-on); }
+.vocab-item .pair.ex > .ja.speaking { background: var(--say-on); }
 .vocab-item .pair.ex > .zh { font-size: 13px; }
 .tag { font-size: 11px; border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: middle; background: rgba(120, 125, 150, .1); color: var(--muted); white-space: nowrap; }
 .tag.place { background: var(--lav); color: var(--lav-text); }
