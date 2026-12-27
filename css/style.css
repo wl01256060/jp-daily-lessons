@@ -507,3 +507,15 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 @media (min-width: 760px) {
   .hscroll { --hx: 32px; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 calc(100% - 32px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 calc(100% - 32px), transparent 100%); }
 }
+/* 回顧列表：方塊顯示主題；課程頁的返回按鈕；完成日期 */
+.topic-tile { width: 60px; gap: 3px; }
+.topic-tile .msr { font-size: 24px; }
+.topic-tile span { font-size: 11.5px; font-weight: 600; opacity: 1; white-space: nowrap; }
+.lesson-link .date .ar { display: inline-flex; align-items: center; gap: 2px; }
+.lesson-link .date .ar .msr.sm { font-size: 15px; }
+.lesson-link .date .unread { margin-left: 4px; }
+.done-on { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); }
+.today-date .done-on .msr.sm { font-size: 15px; }
+.back-link { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 2px -6px; padding: 6px 12px 6px 8px; border-radius: 999px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; -webkit-tap-highlight-color: transparent; }
+.back-link:hover { color: var(--ink); background: var(--line); }
+.back-link .msr { font-size: 20px; }

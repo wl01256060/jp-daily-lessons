@@ -1,76 +1,76 @@
 {
   "lessons": [
     {
-      "id": "2026-12-27",
-      "date": "2026-12-27",
+      "id": "restaurant-hoto-fudo",
+      "file": "data/lessons/restaurant-hoto-fudo.json",
       "topic": "restaurant",
       "area": "河口湖",
       "title": "在河口湖吃鐵鍋ほうとう",
       "place": "名物ほうとう不動 東恋路店",
-      "file": "data/lessons/2026-12-27.json"
+      "completed": null
     },
     {
-      "id": "2026-12-28",
-      "date": "2026-12-28",
+      "id": "hotel-gracery-shinjuku",
+      "file": "data/lessons/hotel-gracery-shinjuku.json",
       "topic": "hotel",
       "area": "新宿",
       "title": "在新宿哥吉拉飯店寄行李、辦入住",
       "place": "ホテルグレイスリー新宿",
-      "file": "data/lessons/2026-12-28.json"
+      "completed": null
     },
     {
-      "id": "2026-12-29",
-      "date": "2026-12-29",
+      "id": "transit-kawaguchiko-redline",
+      "file": "data/lessons/transit-kawaguchiko-redline.json",
       "topic": "transit",
       "area": "河口湖",
       "title": "搭河口湖周遊巴士紅線",
       "place": "河口湖周遊バス（レッドライン）",
-      "file": "data/lessons/2026-12-29.json"
+      "completed": null
     },
     {
-      "id": "2026-12-30",
-      "date": "2026-12-30",
+      "id": "konbini-lawson-kawaguchiko",
+      "file": "data/lessons/konbini-lawson-kawaguchiko.json",
       "topic": "konbini",
       "area": "河口湖",
       "title": "在河口湖站前的「富士山 LAWSON」結帳",
       "place": "ローソン河口湖駅前店",
-      "file": "data/lessons/2026-12-30.json"
+      "completed": null
     },
     {
-      "id": "2026-12-31",
-      "date": "2026-12-31",
+      "id": "sight-sensoji",
+      "file": "data/lessons/sight-sensoji.json",
       "topic": "sight",
       "area": "淺草",
       "title": "逛淺草寺：問路、參拜、抽籤",
       "place": "浅草寺",
-      "file": "data/lessons/2026-12-31.json"
+      "completed": null
     },
     {
-      "id": "2027-01-01",
-      "date": "2027-01-01",
+      "id": "shopping-donki-shibuya",
+      "file": "data/lessons/shopping-donki-shibuya.json",
       "topic": "shopping",
       "area": "澀谷",
       "title": "在澀谷 MEGA 唐吉訶德買東西、辦退稅",
       "place": "MEGAドン・キホーテ渋谷本店",
-      "file": "data/lessons/2027-01-01.json"
+      "completed": null
     },
     {
-      "id": "2027-01-02",
-      "date": "2027-01-02",
+      "id": "onsen-yurari",
+      "file": "data/lessons/onsen-yurari.json",
       "topic": "onsen",
       "area": "河口湖",
       "title": "在看得到富士山的日歸溫泉「ゆらり」泡湯",
       "place": "富士眺望の湯 ゆらり",
-      "file": "data/lessons/2027-01-02.json"
+      "completed": null
     },
     {
-      "id": "2027-01-03",
-      "date": "2027-01-03",
-      "topic": "shopping",
+      "id": "souvenir-tokyo-gift-palette",
+      "file": "data/lessons/souvenir-tokyo-gift-palette.json",
+      "topic": "souvenir",
       "area": "東京駅",
       "title": "在東京車站「東京ギフトパレット」挑伴手禮",
       "place": "東京ギフトパレット",
-      "file": "data/lessons/2027-01-03.json"
+      "completed": null
     }
   ]
 }

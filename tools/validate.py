@@ -4,7 +4,8 @@ import json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TOPICS = {"restaurant", "hotel", "transit", "konbini", "sight", "shopping", "onsen", "other"}
+TOPICS = {"restaurant", "hotel", "transit", "konbini", "sight", "shopping", "onsen", "souvenir", "other"}
+SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 TAGS = {"word", "menu", "phrase", "place"}
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAP = re.compile(r"^https://(www\.google\.com/maps/|maps\.app\.goo\.gl/)")
@@ -26,9 +27,19 @@ idx = json.loads(idx_path.read_text(encoding="utf-8"))
 seen = set()
 for i, meta in enumerate(idx.get("lessons", [])):
     w = f"index.json lessons[{i}]"
-    for k in ("id", "date", "topic", "title", "file"):
+    for k in ("id", "topic", "title", "file"):
         if not meta.get(k):
             err(w, f"缺少 {k}")
+    if "date" in meta:
+        err(w, "課程不排日期了，不要放 date；學完後在 completed 填完成日期")
+    if not SLUG.match(str(meta.get("id", ""))):
+        err(w, "id 要是英文小寫和連字號，例如 restaurant-hoto-fudo")
+    if meta.get("file") != f"data/lessons/{meta.get('id')}.json":
+        err(w, f"file 要是 data/lessons/{meta.get('id')}.json")
+    if "completed" not in meta:
+        err(w, "缺少 completed（還沒學完寫 null，學完寫 YYYY-MM-DD）")
+    elif meta["completed"] is not None and not DATE.match(str(meta["completed"])):
+        err(w, "completed 要是 null 或 YYYY-MM-DD")
     if meta.get("id") in seen:
         err(w, f"id 重複：{meta.get('id')}")
     seen.add(meta.get("id"))
@@ -39,8 +50,6 @@ for i, meta in enumerate(idx.get("lessons", [])):
         err(w, "area 不要寫「東京」，請寫到區或車站一級（例如 新宿、淺草、澀谷）")
     if meta.get("topic") not in TOPICS:
         err(w, f"topic 不在清單裡：{meta.get('topic')}")
-    if not DATE.match(str(meta.get("date", ""))):
-        err(w, "date 要是 YYYY-MM-DD")
     f = ROOT / str(meta.get("file", ""))
     if not f.exists():
         err(w, f"找不到檔案 {meta.get('file')}"); continue
@@ -49,7 +58,9 @@ for i, meta in enumerate(idx.get("lessons", [])):
     except Exception as e:
         err(str(f), f"JSON 解析失敗：{e}"); continue
     lw = meta["file"]
-    for k in ("id", "date", "topic", "area", "title"):
+    if "date" in L or "completed" in L:
+        err(lw, "課程檔裡不要放 date 或 completed，完成日期只記在 index.json")
+    for k in ("id", "topic", "area", "title"):
         if L.get(k) != meta.get(k):
             err(lw, f"{k} 跟 index.json 不一致")
     for j, s in enumerate(L.get("intro", [])):

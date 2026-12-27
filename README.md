@@ -1,9 +1,9 @@
-# 每日日文・東京河口湖
+# 每日日文
 
-為 2027 年 11 月的東京、河口湖旅行準備的每日日文課。程度 N3～N2，每天一個主題，用真實的店家、飯店、車站和景點當例子。
+為 2027 年 11 月的東京、河口湖旅行準備的日文課。程度 N3～N2，一課一個主題，用真實的店家、飯店、車站和景點當例子。課程不排日期，照順序一課一課學，學完一課才記完成日期。
 
-- **今日**：最新一課，分成「介紹」（店家、實用資訊、菜單、地名）、「對話」（模擬對話、常用說法）、「單字」（分組）、「測驗」四個分頁
-- **回顧**：以前的每一課，可以依主題篩選
+- **今日**：第一個還沒完成的課，分成「介紹」（店家、實用資訊、菜單、地名）、「對話」（模擬對話、常用說法）、「單字」（分組）、「測驗」四個分頁
+- **回顧**：全部的課照順序排，方塊顯示主題，學完的會標完成日期；可以依主題、地區篩選，點進去左上角有返回鍵
 - **單字表**：所有課的單字、菜單、句子和地名合在一起，可搜尋、篩選、遮中文，匯出 CSV 或複製給 Quizlet
 - **練習**：翻卡、選中文、選日文、聽音選字；答錯的字之後會比較常出現
 
@@ -15,22 +15,38 @@
 python3 -m http.server
 ```
 
-## 新增一課（每天的自動任務照這個做）
+## 課程順序和完成紀錄
+
+`data/lessons/index.json` 的 `lessons` 是**有順序的清單**，排在前面的先學。網站的「今日」顯示第一個 `completed` 是 `null` 的課。每一筆：
+
+```json
+{
+  "id": "restaurant-hoto-fudo",
+  "file": "data/lessons/restaurant-hoto-fudo.json",
+  "topic": "restaurant",
+  "area": "河口湖",
+  "title": "在河口湖吃鐵鍋ほうとう",
+  "place": "名物ほうとう不動 東恋路店",
+  "completed": null
+}
+```
+
+- `id`：英文小寫和連字號，主題開頭，例如 `hotel-gracery-shinjuku`。課程檔就叫 `data/lessons/<id>.json`，`file` 寫這個路徑。
+- `completed`：還沒學完寫 `null`；學完後改成完成那天的日期 `"YYYY-MM-DD"`（台灣時間）。只記在 index.json，課程檔裡不要放。
+- 不要放 `date`，課程不排日期。
+
+## 新增一課
 
 一次 commit 改兩個地方：
 
-1. 新增 `data/lessons/YYYY-MM-DD.json`（格式見下面）
-2. 在 `data/lessons/index.json` 的 `lessons` 陣列加一筆：
-
-```json
-{ "id": "2026-12-28", "date": "2026-12-28", "topic": "hotel", "area": "新宿", "title": "…", "place": "店名或地點（純文字）", "file": "data/lessons/2026-12-28.json" }
-```
+1. 新增 `data/lessons/<id>.json`（格式見下面）
+2. 在 `data/lessons/index.json` 的 `lessons` 裡，照想學的順序插入一筆（`completed` 寫 `null`）
 
 單字表會自動從所有課組出來，不用另外改。改了 `css/style.css` 或 `js/app.js` 的話，要把 `index.html` 裡的 `?v=` 版本號改掉，不然瀏覽器可能還在用舊檔（只新增課程不用改）。commit 前跑 `python3 tools/validate.py` 檢查格式。
 
-地區（`area`）顯示在日期那一行（例如「12月27日 · 餐廳 · 河口湖」），回顧頁和單字表有兩個以上地區時會多一個地區篩選。東京的課寫到區或車站一級（新宿、淺草、澀谷），不要寫「東京」；東京以外直接寫地名（河口湖）。同一個地方每次都用同一個寫法，篩選才會歸在一起。index.json 和課程檔都要有，而且要一樣。
+地區（`area`）顯示在標題上面那一行（例如「餐廳 · 河口湖」），回顧頁和單字表有兩個以上地區時會多一個地區篩選。東京的課寫到區或車站一級（新宿、淺草、澀谷），不要寫「東京」；東京以外直接寫地名（河口湖）。同一個地方每次都用同一個寫法，篩選才會歸在一起。index.json 和課程檔都要有，而且要一樣。
 
-主題（`topic`）輪流排：`restaurant` 餐廳、`hotel` 飯店、`transit` 交通、`konbini` 便利商店、`sight` 景點、`shopping` 購物、`onsen` 溫泉、`other` 其他。
+主題（`topic`）：`restaurant` 餐廳、`hotel` 飯店、`transit` 交通、`konbini` 便利商店、`sight` 景點、`shopping` 購物、`onsen` 溫泉、`souvenir` 伴手禮、`other` 其他。
 
 ## 一課的格式
 
@@ -38,8 +54,7 @@ python3 -m http.server
 
 ```jsonc
 {
-  "id": "2026-12-27",            // 跟檔名、index.json 一樣
-  "date": "2026-12-27",
+  "id": "restaurant-hoto-fudo",  // 跟檔名、index.json 一樣（不放 date 和 completed）
   "topic": "restaurant",
   "area": "河口湖",               // 地區：東京寫到區或車站（新宿），東京以外寫地名
   "title": "中文標題",

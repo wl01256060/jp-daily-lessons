@@ -1,10 +1,10 @@
-/* 每日日文・東京河口湖 — 純前端，資料在 data/lessons/ */
+/* 每日日文 — 純前端，資料在 data/lessons/ */
 (function () {
   "use strict";
 
   const TOPICS = {
     restaurant: "餐廳", hotel: "飯店", transit: "交通", konbini: "便利商店",
-    sight: "景點", shopping: "購物", onsen: "溫泉", other: "其他"
+    sight: "景點", shopping: "購物", onsen: "溫泉", souvenir: "伴手禮", other: "其他"
   };
   const TAGS = { word: "單字", menu: "菜單", phrase: "句子", place: "地名" };
   const STORE_KEY = "jpdaily.v1";
@@ -20,6 +20,14 @@
   }
   const S = Object.assign({ words: {}, seen: {}, prefs: { furi: true, slow: false, voiceTip: false }, filter: {} }, load());
   S.prefs = Object.assign({ furi: true, slow: false, voiceTip: false }, S.prefs);
+  // 課程以前用日期當 id，改成英文代稱後把舊紀錄搬過來，舊連結也還能開
+  const OLD_IDS = {
+    "2026-12-27": "restaurant-hoto-fudo", "2026-12-28": "hotel-gracery-shinjuku", "2026-12-29": "transit-kawaguchiko-redline",
+    "2026-12-30": "konbini-lawson-kawaguchiko", "2026-12-31": "sight-sensoji", "2027-01-01": "shopping-donki-shibuya",
+    "2027-01-02": "onsen-yurari", "2027-01-03": "souvenir-tokyo-gift-palette"
+  };
+  Object.keys(OLD_IDS).forEach(o => { if (S.seen[o]) { S.seen[OLD_IDS[o]] = true; delete S.seen[o]; } });
+  ["vocab", "practice"].forEach(k => { const f = S.filter[k]; if (f && OLD_IDS[f.lesson]) f.lesson = OLD_IDS[f.lesson]; });
   function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* 空間滿了就算了 */ } }
 
   /* ---------- helpers ---------- */
@@ -49,6 +57,10 @@
     a = a.slice();
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
+  }
+  function fmtMD(d) {
+    const [, m, day] = String(d).split("-");
+    return m ? `${Number(m)}月${Number(day)}日` : d;
   }
   function fmtDate(d) {
     const [y, m, day] = String(d).split("-");
@@ -131,8 +143,7 @@
   }
   async function loadIndex() {
     if (!INDEX) {
-      INDEX = await getJSON("data/lessons/index.json");
-      INDEX.lessons.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+      INDEX = await getJSON("data/lessons/index.json"); // 照 index.json 的順序，不排日期
     }
     return INDEX;
   }
@@ -159,7 +170,7 @@
       (L.vocab || []).forEach(v => {
         const key = plain(v.ja) + "|" + (v.kana || "");
         if (!map.has(key)) {
-          map.set(key, Object.assign({}, v, { key, lessons: [L.id], topics: [L.topic], areas: L.area ? [L.area] : [], date: L.date }));
+          map.set(key, Object.assign({}, v, { key, lessons: [L.id], topics: [L.topic], areas: L.area ? [L.area] : [] }));
         } else {
           const w = map.get(key);
           if (!w.lessons.includes(L.id)) w.lessons.push(L.id);
@@ -168,7 +179,7 @@
         }
       });
     });
-    return Array.from(map.values()).sort((a, b) => (a.date < b.date ? 1 : -1));
+    return Array.from(map.values()); // 照課程順序
   }
   function filterVocab(words, f) {
     const q = (f.q || "").trim().toLowerCase();
@@ -265,7 +276,7 @@
     return `<section class="card done-card"><div class="done-row">${MASCOT_ORDER.map((k, i) => `<span style="--d:${i * 0.12}s">${mascot(k, "hop-in")}</span>`).join("")}</div>
       <h2 class="done-title">${esc(title)}</h2><p class="sub">${esc(sub)}</p></section>`;
   }
-  const TOPIC_ICONS = { restaurant: "restaurant", hotel: "hotel", transit: "train", konbini: "storefront", sight: "photo_camera", shopping: "shopping_bag", onsen: "hot_tub", other: "explore" };
+  const TOPIC_ICONS = { restaurant: "restaurant", hotel: "hotel", transit: "train", konbini: "storefront", sight: "photo_camera", shopping: "shopping_bag", onsen: "hot_tub", souvenir: "redeem", other: "explore" };
   const TAG_ORDER = ["word", "menu", "phrase", "place"];
 
   // 顯示設定面板（振假名／慢速語音／遮中文）
@@ -322,10 +333,11 @@
     const T = {};
 
     // 標題：直接放在背景上（日期＋主題＋吉祥物探頭），今日頁和回顧進來的課都一樣
-    const d = isToday ? new Date() : dateOf(L.date), mk = mascotFor(d);
-    const dateLine = d ? `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + "年" : ""}${d.getMonth() + 1}月${d.getDate()}日` : esc(L.date || "");
+    const mk = todaysMascot();
+    const meta = ((INDEX && INDEX.lessons) || []).find(x => x.id === L.id) || {};
+    const done = dateOf(meta.completed);
     let hero = `<section class="today-head"><div class="head-main"><div class="head-text">
-        <p class="today-date">${dateLine}<span class="dot" aria-hidden="true">·</span><span class="topic">${icon(TOPIC_ICONS[L.topic] || "explore", "sm")}${esc(TOPICS[L.topic] || L.topic)}</span>${L.area ? `<span class="dot" aria-hidden="true">·</span><span class="area">${esc(L.area)}</span>` : ""}</p>
+        <p class="today-date"><span class="topic">${icon(TOPIC_ICONS[L.topic] || "explore", "sm")}${esc(TOPICS[L.topic] || L.topic)}</span>${L.area ? `<span class="dot" aria-hidden="true">·</span><span class="area">${esc(L.area)}</span>` : ""}${done ? `<span class="dot" aria-hidden="true">·</span><span class="done-on">${icon("check_circle", "sm")}完成於 ${done.getMonth() + 1}月${done.getDate()}日</span>` : ""}</p>
         <h1>${esc(L.title)}</h1>${L.subtitle ? `<p class="sub">${esc(L.subtitle)}</p>` : ""}</div>
         <div class="peek"><img class="mascot wave ${mk}" src="img/mascots/wave-${mk}.webp" alt="${esc(MASCOTS[mk].name)}在揮手" draggable="false"></div></div>`;
     if (p.name) {
@@ -418,8 +430,11 @@
   async function viewToday() {
     setTab("today");
     const idx = await loadIndex();
-    if (!idx.lessons.length) { $app.innerHTML = emptyState("還沒有課程，明天再來看看吧！", "egg"); return; }
-    await viewLesson(idx.lessons[0].id, true);
+    if (!idx.lessons.length) { $app.innerHTML = emptyState("還沒有課程，之後再來看看吧！", "egg"); return; }
+    // 今日＝第一個還沒完成的課
+    const cur = idx.lessons.find(l => !l.completed);
+    if (!cur) { $app.innerHTML = emptyState("目前的課都學完了！新的課加進來就會出現在這裡。", "heart"); return; }
+    await viewLesson(cur.id, true);
   }
   async function viewLesson(id, isToday) {
     setTab(isToday ? "today" : "lessons");
@@ -427,21 +442,22 @@
     S.seen[id] = true; save();
     const idx = await loadIndex();
     const i = idx.lessons.findIndex(l => l.id === id);
-    const older = idx.lessons[i + 1], newer = idx.lessons[i - 1];
+    const prev = idx.lessons[i - 1], next = idx.lessons[i + 1];
     if (!$app._lesson || $app._lesson.id !== id) lessonTab = "intro";
-    const bye = isToday ? `<div class="see-you">${mascot("cloud", "breathe")}<div><b class="say jp" ${sayAttr("またあした")}>またあした！</b><span>明天見，明天會有新的一課。</span></div></div>` : "";
-    $app.innerHTML = lessonHTML(L, isToday) + bye + `<div class="pager">
-      ${older ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(older.id)}">${icon("chevron_left")}前一課</a>` : "<span></span>"}
-      ${newer ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(newer.id)}">下一課${icon("chevron_right")}</a>` : ""}</div>`;
+    const bye = isToday ? `<div class="see-you">${mascot("cloud", "breathe")}<div><b class="say jp" ${sayAttr("またあした")}>またあした！</b><span>學完這課跟我說，下次就換下一課。</span></div></div>` : "";
+    const back = isToday ? "" : `<a class="back-link" href="#/lessons">${icon("arrow_back")}回顧</a>`;
+    $app.innerHTML = back + lessonHTML(L, isToday) + bye + `<div class="pager">
+      ${prev ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(prev.id)}">${icon("chevron_left")}上一課</a>` : "<span></span>"}
+      ${next ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(next.id)}">下一課${icon("chevron_right")}</a>` : ""}</div>`;
     $app._lesson = L;
     window.scrollTo(0, 0);
   }
 
   /* ---------- lessons list ---------- */
-  // 課裡出現過的地區，照第一次出現的順序（新的課在前）
+  // 課裡出現過的地區，照第一次出現的順序
   function areasOf(lessons) {
     const out = [];
-    lessons.slice().sort((x, y) => String(y.date).localeCompare(String(x.date))).forEach(l => { if (l.area && !out.includes(l.area)) out.push(l.area); });
+    lessons.forEach(l => { if (l.area && !out.includes(l.area)) out.push(l.area); });
     return out;
   }
   async function viewLessons() {
@@ -457,20 +473,21 @@
       <div class="chips"><button class="chip ${!f ? "on" : ""}" data-ltopic="">全部</button>${topics.map(t => `<button class="chip ${f === t ? "on" : ""}" data-ltopic="${esc(t)}">${esc(TOPICS[t] || t)}</button>`).join("")}</div>` +
       (areas.length > 1 ? `<div class="filter-row"><label class="pick pick-area">${icon("location_on", "sm pick-ico")}<select data-larea aria-label="地區"><option value="">全部地區</option>${areas.map(a => `<option value="${esc(a)}" ${fa === a ? "selected" : ""}>${esc(a)}</option>`).join("")}</select>${icon("expand_more", "sm pick-chev")}</label></div>` : "") +
       (list.length ? list.map(l => `<a class="card lesson-link" href="#/lesson/${encodeURIComponent(l.id)}">
-        <span class="date-pill c${Math.max(0, Object.keys(TOPICS).indexOf(l.topic)) % 4}"><b>${esc(String(Number(String(l.date).slice(8, 10))))}</b><span>${esc(String(Number(String(l.date).slice(5, 7))))}月</span></span>
-        <span class="body"><span class="date">${icon(TOPIC_ICONS[l.topic] || "explore", "sm")}${esc(TOPICS[l.topic] || l.topic)}${l.area ? `<span class="dot" aria-hidden="true">·</span>${esc(l.area)}` : ""}${S.seen[l.id] ? "" : ` <b class="unread">未讀</b>`}</span>
+        <span class="date-pill topic-tile">${icon(TOPIC_ICONS[l.topic] || "explore")}<span>${esc(TOPICS[l.topic] || l.topic)}</span></span>
+        <span class="body"><span class="date">${l.area ? `<span class="ar">${icon("location_on", "sm")}${esc(l.area)}</span>` : ""}${l.completed ? `<span class="dot" aria-hidden="true">·</span><span class="done-on">完成於 ${esc(fmtMD(l.completed))}</span>` : ""}${S.seen[l.id] ? "" : ` <b class="unread">未讀</b>`}</span>
         <span class="t">${esc(l.title)}</span>${l.place ? `<span class="sub jp">${esc(plain(l.place))}</span>` : ""}</span>${icon("chevron_right", "chev")}</a>`).join("") : emptyState("這裡還沒有課。", "egg"));
   }
 
   /* ---------- vocab list ---------- */
   function filterBar(words, f, lessons) {
     delete f.topic; delete f.weak; // 主題和「常錯的」篩選已拿掉，避免舊設定在看不到的地方繼續篩選
-    const byDate = lessons.slice().sort((x, y) => String(y.date).localeCompare(String(x.date)));
+    const byDate = lessons; // 照課程順序
+    if (f.lesson && !lessons.some(l => l.id === f.lesson)) delete f.lesson;
     const areas = areasOf(lessons);
     if (areas.length < 2 || !areas.includes(f.area)) delete f.area; // 只有一個地區時不顯示，也不篩
     // 課別、類型（和地區）下拉選單放同一排
     return `<div class="filter-row">
-      <label class="pick pick-lesson">${icon("event_note", "sm pick-ico")}<select data-f="lesson" aria-label="課別"><option value="">全部課程</option>${byDate.map(l => `<option value="${esc(l.id)}" ${f.lesson === l.id ? "selected" : ""}>${esc(fmtDate(l.date))}・${esc(l.title)}</option>`).join("")}</select>${icon("expand_more", "sm pick-chev")}</label>
+      <label class="pick pick-lesson">${icon("event_note", "sm pick-ico")}<select data-f="lesson" aria-label="課別"><option value="">全部課程</option>${byDate.map(l => `<option value="${esc(l.id)}" ${f.lesson === l.id ? "selected" : ""}>${esc(TOPICS[l.topic] || l.topic)}・${esc(l.title)}</option>`).join("")}</select>${icon("expand_more", "sm pick-chev")}</label>
       <label class="pick pick-type">${icon("category", "sm pick-ico")}<select data-f="tag" aria-label="類型"><option value="">全部類型</option>${Object.keys(TAGS).map(t => `<option value="${t}" ${f.tag === t ? "selected" : ""}>${TAGS[t]}</option>`).join("")}</select>${icon("expand_more", "sm pick-chev")}</label>
       ${areas.length > 1 ? `<label class="pick pick-area">${icon("location_on", "sm pick-ico")}<select data-f="area" aria-label="地區"><option value="">全部地區</option>${areas.map(a => `<option value="${esc(a)}" ${f.area === a ? "selected" : ""}>${esc(a)}</option>`).join("")}</select>${icon("expand_more", "sm pick-chev")}</label>` : ""}
     </div>`;
@@ -668,7 +685,7 @@
       if (!ok) t.classList.add("wrong");
       react(ok);
       if (P.mode !== "listen") speak(reading(w.kana || w.ja));
-      setTimeout(() => answer(ok), ok ? 700 : 1600);
+      setTimeout(() => { if (location.hash.startsWith("#/practice")) answer(ok); }, ok ? 700 : 1600); // 已經換到別頁就不要再出下一題
       return;
     }
     if (t.dataset.qi != null) {
@@ -746,6 +763,7 @@
     try {
       if (!parts[0]) await viewToday();
       else if (parts[0] === "lessons") await viewLessons();
+      else if (parts[0] === "lesson" && parts[1] && OLD_IDS[parts[1]]) { location.replace("#/lesson/" + OLD_IDS[parts[1]]); return; }
       else if (parts[0] === "lesson" && parts[1]) await viewLesson(parts[1]);
       else if (parts[0] === "vocab") await viewVocab();
       else if (parts[0] === "practice") await viewPractice(params);
