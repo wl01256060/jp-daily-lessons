@@ -226,8 +226,17 @@
     const pad = parseFloat(getComputedStyle(main).paddingRight) || 0;
     const edge = Math.max(0, vw - main.getBoundingClientRect().right) + pad;
     document.documentElement.style.setProperty("--edge", Math.ceil(edge) + 1 + "px");
+    const top = document.querySelector(".top");
+    if (top) document.documentElement.style.setProperty("--top-h", top.offsetHeight + "px");
   }
   window.addEventListener("resize", setEdge);
+  // 分頁列黏在頂部時才換成實色底（平常跟著頁面背景）
+  function markStuck() {
+    const seg = document.querySelector(".seg-wrap"); if (!seg) return;
+    const topH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--top-h")) || 56;
+    seg.classList.toggle("stuck", seg.getBoundingClientRect().top <= topH + 1 && window.scrollY > 0);
+  }
+  window.addEventListener("scroll", markStuck, { passive: true });
   if (typeof ResizeObserver !== "undefined") new ResizeObserver(setEdge).observe(document.documentElement);
   setEdge();
   function mascotFor(d) {
