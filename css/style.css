@@ -438,16 +438,21 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 
 /* 今日頁標題（不用卡片） */
 .today-head { padding: 6px 2px 2px; }
-.today-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.today-date { margin: 0 0 6px; color: var(--muted); font-size: 14px; }
-.today-head .meta { margin: 0; }
-.today-head .meta .pill { background: none; padding: 0; gap: 4px; }
-.today-head .hero-place .sub, .today-head > .sub { margin-top: 2px; }
-.today-head .peek { width: 86px; flex: none; margin-bottom: -6px; }
+.head-main { display: flex; align-items: center; gap: 12px; }
+.head-text { flex: 1; min-width: 0; }
+.today-date { margin: 0; color: var(--muted); font-size: 13.5px; display: flex; align-items: center; flex-wrap: wrap; }
+.today-date .dot { margin: 0 6px; }
+.today-date .topic { display: inline-flex; align-items: center; gap: 3px; color: var(--accent-text); font-weight: 500; }
+.today-head h1 { font-size: 25px; margin: 6px 0 2px; line-height: 1.35; }
+.today-head .peek { width: 64px; flex: none; }
 .today-head .peek .mascot { width: 100%; height: auto; display: block; }
-.today-head h1 { font-size: 26px; margin: 8px 0 2px; }
-.today-head .hero-place { border-top-color: var(--line); }
-@media (min-width: 720px) { .today-head .peek { width: 100px; } .today-head h1 { font-size: 28px; } }
+.today-head .hero-place { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 18px; padding-top: 0; border-top: 0; }
+.today-head .place-name { font-size: 17px; font-weight: 700; line-height: 1.9; }
+.today-head .place-name ruby rt { font-size: 0.5em; color: var(--muted); opacity: .8; font-weight: 400; }
+.map-pill { display: inline-flex; align-items: center; gap: 2px; padding: 3px 10px 3px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-size: 13px; font-weight: 500; text-decoration: none; line-height: 1.4; }
+.map-pill .msr.sm { font-size: 16px; }
+.today-date .topic .msr.sm { font-size: 16px; }
+@media (min-width: 720px) { .today-head .peek { width: 76px; } .today-head h1 { font-size: 28px; } }
 
 /* 最下面的實用資訊＋資料來源 */
 .info-card .acc + .acc { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }

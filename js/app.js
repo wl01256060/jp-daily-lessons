@@ -287,14 +287,13 @@
     // 標題：直接放在背景上（日期＋主題＋吉祥物探頭），今日頁和回顧進來的課都一樣
     const d = isToday ? new Date() : dateOf(L.date), mk = mascotFor(d);
     const dateLine = d ? `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + "年" : ""}${d.getMonth() + 1}月${d.getDate()}日（${"日月火水木金土"[d.getDay()]}）` : esc(L.date || "");
-    let hero = `<section class="today-head"><div class="today-top"><div>
-        <p class="today-date">${dateLine}</p>
-        <div class="meta"><span class="pill">${icon(TOPIC_ICONS[L.topic] || "explore", "sm")}${esc(TOPICS[L.topic] || L.topic)}</span></div></div>
-        <div class="peek">${mascot(mk, "breathe", MASCOTS[mk].name)}</div></div>
-        <h1>${esc(L.title)}</h1>${L.subtitle ? `<p class="sub">${esc(L.subtitle)}</p>` : ""}`;
+    let hero = `<section class="today-head"><div class="head-main"><div class="head-text">
+        <p class="today-date">${dateLine}<span class="dot" aria-hidden="true">·</span><span class="topic">${icon(TOPIC_ICONS[L.topic] || "explore", "sm")}${esc(TOPICS[L.topic] || L.topic)}</span></p>
+        <h1>${esc(L.title)}</h1>${L.subtitle ? `<p class="sub">${esc(L.subtitle)}</p>` : ""}</div>
+        <div class="peek">${mascot(mk, "breathe", MASCOTS[mk].name)}</div></div>`;
     if (p.name) {
-      hero += `<div class="hero-place"><div class="body"><div class="jp say place-name" ${sayAttr(p.name)}>${furi(p.name)}</div>${p.zh ? `<div class="sub">${esc(p.zh)}</div>` : ""}</div>
-        <a class="btn tonal" href="${esc(mapUrl(p.name, p.area, p.map))}" target="_blank" rel="noopener">${icon("location_on")}地圖</a></div>`;
+      hero += `<div class="hero-place"><span class="jp say place-name" ${sayAttr(p.name)}>${furi(p.name)}</span>
+        <a class="map-pill" href="${esc(mapUrl(p.name, p.area, p.map))}" target="_blank" rel="noopener" aria-label="在 Google 地圖打開">${icon("location_on", "sm")}地圖</a></div>`;
     }
     hero += `</section>`;
 
