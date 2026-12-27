@@ -130,9 +130,9 @@ main { max-width: var(--maxw); margin: 0 auto; padding: 4px 16px 24px; }
   flex: 1; text-decoration: none; color: var(--muted); font-size: 12px; font-weight: 500;
   display: flex; justify-content: center; padding: 6px 0 8px; -webkit-tap-highlight-color: transparent;
 }
-.tabs a .pill { display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 68px; padding: 5px 14px 6px; border-radius: 18px; transition: background .15s, color .15s; }
+.tabs a .nav-pill { display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 68px; padding: 5px 14px 6px; border-radius: 18px; transition: background .15s, color .15s; }
 .tabs a .ico { height: 26px; display: flex; align-items: center; justify-content: center; }
-.tabs a.on .pill { background: var(--accent-grad); color: var(--accent-ink); box-shadow: 0 3px 8px rgba(91, 139, 211, .25); }
+.tabs a.on .nav-pill { background: var(--accent-grad); color: var(--accent-ink); box-shadow: 0 3px 8px rgba(91, 139, 211, .25); }
 .tabs a:focus, .tabs a:focus-visible { outline: none; }
 .tabs a.on .msr { font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24; }
 
