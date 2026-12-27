@@ -145,13 +145,13 @@ body.hide-zh .zh.peek { filter: none; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; padding: 4px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-weight: 500; }
 .pill.ghost { background: rgba(120, 125, 150, .08); color: var(--muted); }
-.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; margin: 10px 0 0; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px 18px; margin: 8px -16px -8px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .chip {
   flex: none; font-size: 14px; padding: 7px 14px; border-radius: 999px; cursor: pointer;
   background: var(--card); color: var(--muted); border: var(--glass-border); white-space: nowrap;
   box-shadow: 0 2px 8px rgba(80, 80, 140, .06); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
-.chip.on { background: var(--accent-grad); color: #fff; border-color: transparent; box-shadow: var(--shadow-accent); font-weight: 500; }
+.chip.on { background: var(--accent-grad); color: #fff; border-color: transparent; box-shadow: 0 6px 14px rgba(255, 128, 60, .3); font-weight: 500; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   border: 0; background: var(--card); border-radius: 999px; padding: 10px 18px;
