@@ -273,10 +273,12 @@
         <div class="menu">` + L.menu.items.map(it => `<div class="menu-row">${pair(furi(it.ja), it.ja, it.zh)}</div>`).join("") + `</div></section>`;
     }
     if (L.places && L.places.length) {
-      h += `<section class="card"><h2>${icon("location_on")}今日地名</h2>` + L.places.map(pl => `<div class="place">
-        <div class="pair"><div class="ja say" ${sayAttr(pl.kana)}><span class="pl-ja">${esc(pl.ja)}</span> <span class="kana">${esc(pl.kana)}</span></div>
+      h += `<section class="row-section"><div class="row-head"><h2>${icon("location_on")}今日地名</h2><span class="hint">左右滑動</span></div><div class="hscroll">` + L.places.map(pl => `<article class="card place-card">
+        <div class="say place-say" ${sayAttr(pl.kana)}><span class="pl-ja">${esc(pl.ja)}</span><span class="kana">${esc(pl.kana)}</span></div>
         <div class="zh">${esc(pl.zh || "")}</div>
-        <div class="tip">${esc(pl.tip || "")} ${mapLink(pl.ja, "", pl.map)}</div></div></div>`).join("") + `</section>`;
+        <div class="divider"></div>
+        <div class="tip">${esc(pl.tip || "")}</div>
+        ${mapLink(pl.ja, "", pl.map)}</article>`).join("") + `</div></section>`;
     }
     if (L.sources && L.sources.length) {
       h += `<section class="card"><details class="acc"><summary><h2>${icon("link")}資料來源</h2>${icon("expand_more", "chev")}</summary><ul class="sources">` +
@@ -335,6 +337,14 @@
     </div>`;
   }
 
+  // 今日頁上方的問候（依手機時間）
+  function greetingHTML() {
+    const now = new Date(), hr = now.getHours();
+    const g = hr >= 5 && hr < 11 ? ["おはようございます", "早安"] : hr >= 11 && hr < 18 ? ["こんにちは", "午安"] : ["こんばんは", "晚安"];
+    const wd = "日月火水木金土"[now.getDay()];
+    return `<section class="greet"><p class="greet-date">${now.getMonth() + 1}月${now.getDate()}日（${wd}）・今天的日文課</p>
+      <h1 class="greet-hi"><span class="say" ${sayAttr(g[0])}>${g[0]}</span></h1><p class="greet-zh">${g[1]}！點日文就會念給你聽。</p></section>`;
+  }
   async function viewToday() {
     setTab("today");
     const idx = await loadIndex();
@@ -349,7 +359,7 @@
     const i = idx.lessons.findIndex(l => l.id === id);
     const older = idx.lessons[i + 1], newer = idx.lessons[i - 1];
     if (!$app._lesson || $app._lesson.id !== id) lessonTab = "intro";
-    $app.innerHTML = lessonHTML(L) + `<div class="pager">
+    $app.innerHTML = (isToday ? greetingHTML() : "") + lessonHTML(L) + `<div class="pager">
       ${older ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(older.id)}">${icon("chevron_left")}前一課</a>` : "<span></span>"}
       ${newer ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(newer.id)}">下一課${icon("chevron_right")}</a>` : ""}</div>`;
     $app._lesson = L;
@@ -366,8 +376,8 @@
     $app.innerHTML = `<div class="page-head"><h1>回顧</h1><p class="sub">共 ${idx.lessons.length} 課，新的在上面。</p></div>
       <div class="chips"><button class="chip ${!f ? "on" : ""}" data-ltopic="">全部</button>${topics.map(t => `<button class="chip ${f === t ? "on" : ""}" data-ltopic="${esc(t)}">${esc(TOPICS[t] || t)}</button>`).join("")}</div>` +
       (list.length ? list.map(l => `<a class="card lesson-link" href="#/lesson/${encodeURIComponent(l.id)}">
-        <span class="lesson-icon">${icon(TOPIC_ICONS[l.topic] || "explore")}</span>
-        <span class="body"><span class="date">${esc(fmtDate(l.date))}・${esc(TOPICS[l.topic] || l.topic)}${S.seen[l.id] ? "" : ` <b class="unread">未讀</b>`}</span>
+        <span class="date-pill"><b>${esc(String(Number(String(l.date).slice(8, 10))))}</b><span>${esc(String(Number(String(l.date).slice(5, 7))))}月</span></span>
+        <span class="body"><span class="date">${icon(TOPIC_ICONS[l.topic] || "explore", "sm")}${esc(TOPICS[l.topic] || l.topic)}${S.seen[l.id] ? "" : ` <b class="unread">未讀</b>`}</span>
         <span class="t">${esc(l.title)}</span>${l.place ? `<span class="sub jp">${esc(plain(l.place))}</span>` : ""}</span>${icon("chevron_right", "chev")}</a>`).join("") : `<p class="empty">這個主題還沒有課。</p>`);
   }
 
