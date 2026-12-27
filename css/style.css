@@ -269,7 +269,7 @@ body.hide-zh .zh.peek { filter: none; }
 .row-section { margin: 18px 0; }
 .row-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px; }
 .row-head h2 { margin: 0 0 4px; }
-.hscroll { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 16px 12px; margin: 0 -16px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.hscroll { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 6px; padding: 8px 6px 14px; margin: 0 -6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .hscroll::-webkit-scrollbar { display: none; }
 .place-card { flex: none; width: min(78%, 280px); scroll-snap-align: start; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .place-say { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 4px 8px; margin: -4px -8px 0; }
@@ -495,3 +495,5 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 .seg button:focus, .seg button:focus-visible, .chip:focus, .icon-btn:focus { outline: none; }
 .top-btn { color: var(--ink); }
 .top-btn:hover { background: var(--line); }
+.place-card .map-pill { align-self: flex-start; margin: 6px 0 0 -6px; }
+.hscroll::after { content: ""; flex: 0 0 1px; }

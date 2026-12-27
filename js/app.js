@@ -120,7 +120,7 @@
     return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
   }
   function mapLink(name, area, url) {
-    return `<a class="maplink" href="${esc(mapUrl(name, area, url))}" target="_blank" rel="noopener">${icon("location_on", "sm")}地圖</a>`;
+    return `<a class="map-pill" href="${esc(mapUrl(name, area, url))}" target="_blank" rel="noopener" aria-label="在 Google 地圖打開" title="在 Google 地圖打開">${icon("location_on")}</a>`;
   }
 
   /* ---------- data ---------- */
