@@ -290,7 +290,7 @@
     let hero = `<section class="today-head"><div class="head-main"><div class="head-text">
         <p class="today-date">${dateLine}<span class="dot" aria-hidden="true">·</span><span class="topic">${icon(TOPIC_ICONS[L.topic] || "explore", "sm")}${esc(TOPICS[L.topic] || L.topic)}</span></p>
         <h1>${esc(L.title)}</h1>${L.subtitle ? `<p class="sub">${esc(L.subtitle)}</p>` : ""}</div>
-        <div class="peek">${mascot(mk, "wave", MASCOTS[mk].name)}</div></div>`;
+        <div class="peek"><img class="mascot wave ${mk}" src="img/mascots/wave-${mk}.webp" alt="${esc(MASCOTS[mk].name)}在揮手" draggable="false"></div></div>`;
     if (p.name) {
       hero += `<div class="hero-place"><span class="jp say place-name" ${sayAttr(p.name)}>${furi(p.name)}</span>
         <a class="map-pill" href="${esc(mapUrl(p.name, p.area, p.map))}" target="_blank" rel="noopener" aria-label="在 Google 地圖打開" title="在 Google 地圖打開">${icon("location_on")}</a></div>`;

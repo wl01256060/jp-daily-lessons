@@ -433,7 +433,7 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 .mascot.hop-in { animation: hopin .6s cubic-bezier(.3, 1.4, .5, 1) both, breathe 3.2s ease-in-out .8s infinite; transform-origin: 50% 100%; }
 @media (prefers-reduced-motion: reduce) {
   .mascot, .mascot.breathe, .mascot.hop, .mascot.tilt, .mascot.hop-in, .mascot.wave { animation: none !important; }
-  .today-head .peek .mascot { transform: rotate(-16deg); }
+  .today-head .peek .mascot { transform: none; }
   #reaction { transition: opacity .2s; transform: none; }
 }
 
@@ -447,11 +447,12 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 .today-head h1 { font-size: 25px; margin: 6px 0 2px; line-height: 1.35; }
 /* 吉祥物從畫面右邊探出頭（手機貼齊螢幕右緣，電腦貼齊視窗右緣） */
 .today-head { --edge: max(16px, calc((100vw - var(--maxw)) / 2 + 16px)); }
-.today-head .peek { position: relative; flex: none; align-self: stretch; min-height: 96px; width: calc(60px + var(--edge)); margin-right: calc(-1 * var(--edge)); overflow: hidden; pointer-events: none; }
-.today-head .peek .mascot { position: absolute; right: -30px; top: calc(50% - 42px); width: 90px; height: auto; display: block; transform-origin: 100% 100%; }
-.mascot.wave { animation: peekin .9s cubic-bezier(.2, .8, .3, 1.15) both, wave 2.8s ease-in-out .9s infinite; }
-@keyframes peekin { 0% { transform: translateX(110%) rotate(0); } 100% { transform: translateX(0) rotate(-16deg); } }
-@keyframes wave { 0%, 100% { transform: rotate(-16deg); } 15% { transform: rotate(-8deg); } 30% { transform: rotate(-16deg); } 45% { transform: rotate(-9deg); } 60% { transform: rotate(-16deg); } }
+.today-head .peek { position: relative; flex: none; align-self: stretch; min-height: 100px; width: max(96px, calc(74px + var(--edge))); margin-right: calc(-1 * var(--edge)); overflow: hidden; pointer-events: none; }
+/* 揮手圖右半邊已經切掉，切口貼齊螢幕右緣 */
+.today-head .peek .mascot { position: absolute; right: 0; top: calc(50% - 52px); height: 104px; width: auto; display: block; transform-origin: 100% 100%; }
+.mascot.wave { animation: peekin .8s cubic-bezier(.2, .8, .3, 1.1) both, wave 3s ease-in-out .8s infinite; }
+@keyframes peekin { 0% { transform: translateX(105%); } 100% { transform: translateX(0); } }
+@keyframes wave { 0%, 100% { transform: translateX(0) translateY(0); } 12% { transform: translateX(-4px) translateY(-3px); } 24% { transform: translateX(0) translateY(0); } 36% { transform: translateX(-3px) translateY(-2px); } 48% { transform: translateX(0) translateY(0); } }
 .today-head .hero-place { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 18px; padding-top: 0; border-top: 0; }
 .today-head .place-name { font-size: 17px; font-weight: 700; line-height: 1.9; }
 .today-head .place-name ruby rt { font-size: 0.5em; color: var(--muted); opacity: .8; font-weight: 400; }
@@ -459,7 +460,7 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 .map-pill:hover { color: var(--ink); background: var(--line); }
 .map-pill .msr { font-size: 22px; }
 .today-date .topic .msr.sm { font-size: 16px; }
-@media (min-width: 720px) { .today-head .peek .mascot { width: 104px; right: -34px; top: calc(50% - 50px); } .today-head h1 { font-size: 28px; } }
+@media (min-width: 720px) { .today-head .peek .mascot { height: 120px; top: calc(50% - 60px); } .today-head .peek { min-height: 116px; } .today-head h1 { font-size: 28px; } }
 
 /* 最下面的實用資訊＋資料來源 */
 .info-card .acc + .acc { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
