@@ -624,8 +624,15 @@
       lessonTab = t.dataset.ltab;
       document.querySelectorAll("[data-ltab]").forEach(b => b.setAttribute("aria-selected", String(b === t)));
       document.querySelectorAll("[data-panel]").forEach(pn => { pn.hidden = pn.dataset.panel !== lessonTab; });
+      // 換分頁時回到這個分頁內容的最上面（剛好在頂部標題列和分頁列下方）
       const seg = document.querySelector(".seg-wrap");
-      if (seg && window.scrollY > seg.offsetTop - 64) window.scrollTo(0, seg.offsetTop - 64);
+      const panel = document.querySelector(`[data-panel="${lessonTab}"]`);
+      if (seg && panel) {
+        const topH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--top-h")) || 56;
+        const target = Math.max(0, Math.round(panel.getBoundingClientRect().top + window.scrollY - topH - seg.offsetHeight + 1));
+        if (window.scrollY > target) window.scrollTo({ top: target, behavior: "instant" });
+      }
+      markStuck();
       return;
     }
     const act = t.dataset.act;
