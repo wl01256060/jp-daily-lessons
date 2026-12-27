@@ -131,8 +131,8 @@ main { max-width: var(--maxw); margin: 0 auto; padding: 4px 16px 24px; }
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 10px;
 }
 .tabs a .ico { width: 56px; height: 30px; border-radius: 999px; display: flex; align-items: center; justify-content: center; transition: background .15s; }
-.tabs a.on { color: var(--ink); }
-.tabs a.on .ico { background: var(--accent-soft); color: var(--accent-text); }
+.tabs a.on { color: var(--accent-text); }
+.tabs a.on .ico { background: var(--accent-grad); color: var(--accent-ink); box-shadow: 0 3px 8px rgba(91, 139, 211, .25); }
 .tabs a.on .msr { font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24; }
 
 /* 卡片與文字 */
