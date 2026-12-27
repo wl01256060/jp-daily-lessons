@@ -128,11 +128,12 @@ main { max-width: var(--maxw); margin: 0 auto; padding: 4px 16px 24px; }
 .tabs-in { max-width: var(--maxw); margin: 0 auto; display: flex; }
 .tabs a {
   flex: 1; text-decoration: none; color: var(--muted); font-size: 12px; font-weight: 500;
-  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 10px;
+  display: flex; justify-content: center; padding: 6px 0 8px; -webkit-tap-highlight-color: transparent;
 }
-.tabs a .ico { width: 56px; height: 30px; border-radius: 999px; display: flex; align-items: center; justify-content: center; transition: background .15s; }
-.tabs a.on { color: var(--accent-text); }
-.tabs a.on .ico { background: var(--accent-grad); color: var(--accent-ink); box-shadow: 0 3px 8px rgba(91, 139, 211, .25); }
+.tabs a .pill { display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 68px; padding: 5px 14px 6px; border-radius: 18px; transition: background .15s, color .15s; }
+.tabs a .ico { height: 26px; display: flex; align-items: center; justify-content: center; }
+.tabs a.on .pill { background: var(--accent-grad); color: var(--accent-ink); box-shadow: 0 3px 8px rgba(91, 139, 211, .25); }
+.tabs a:focus, .tabs a:focus-visible { outline: none; }
 .tabs a.on .msr { font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24; }
 
 /* 卡片與文字 */
@@ -271,7 +272,7 @@ body.hide-zh .zh.peek { filter: none; }
 .row-head h2 { margin: 0 0 4px; }
 .hscroll { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 6px; padding: 8px 6px 14px; margin: 0 -6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .hscroll::-webkit-scrollbar { display: none; }
-.place-card { flex: none; width: min(78%, 280px); scroll-snap-align: start; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.place-card { position: relative; flex: none; width: min(78%, 280px); scroll-snap-align: start; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .place-say { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 4px 8px; margin: -4px -8px 0; }
 .place-card .pl-ja { font-family: var(--jp); font-size: 22px; font-weight: 700; line-height: 1.9; }
 .place-card .pl-ja rt, .vocab-item .w rt { font-weight: 400; }
@@ -495,5 +496,8 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 .seg button:focus, .seg button:focus-visible, .chip:focus, .icon-btn:focus { outline: none; }
 .top-btn { color: var(--ink); }
 .top-btn:hover { background: var(--line); }
-.place-card .map-pill { align-self: flex-start; margin: 6px 0 0 -6px; }
+.place-card .map-pill { position: absolute; top: 12px; right: 12px; margin: 0; }
+.place-card .place-say { padding-right: 30px; }
+.map-pill { -webkit-tap-highlight-color: transparent; }
+.map-pill:focus, .map-pill:focus-visible { outline: none; }
 .hscroll::after { content: ""; flex: 0 0 1px; }
