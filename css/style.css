@@ -493,3 +493,5 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 .pick .pick-chev { position: absolute; right: 10px; pointer-events: none; }
 /* 點按鈕不出現外框 */
 .seg button:focus, .seg button:focus-visible, .chip:focus, .icon-btn:focus { outline: none; }
+.top-btn { color: var(--ink); }
+.top-btn:hover { background: var(--line); }
