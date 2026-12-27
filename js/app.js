@@ -204,11 +204,17 @@
     const m = MASCOTS[key];
     return `<img class="mascot ${key}${cls ? " " + cls : ""}" src="${m.file}" alt="${esc(alt == null ? "" : alt)}" ${alt ? "" : 'aria-hidden="true"'} draggable="false" loading="lazy">`;
   }
-  // 捲軸寬度：讓探頭的吉祥物貼齊看得到的右緣，不被捲軸蓋住
-  function setScrollbarWidth() { document.documentElement.style.setProperty("--sbw", (window.innerWidth - document.documentElement.clientWidth) + "px"); }
-  window.addEventListener("resize", setScrollbarWidth);
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(setScrollbarWidth).observe(document.documentElement);
-  setScrollbarWidth();
+  // 量出內容右緣到「看得到的視窗右緣」的距離，讓探頭吉祥物的切口剛好貼齊（不受捲軸、開發者工具影響）
+  function setEdge() {
+    const main = document.querySelector("main"); if (!main) return;
+    const vw = document.documentElement.clientWidth;
+    const pad = parseFloat(getComputedStyle(main).paddingRight) || 0;
+    const edge = Math.max(0, vw - main.getBoundingClientRect().right) + pad;
+    document.documentElement.style.setProperty("--edge", Math.ceil(edge) + 1 + "px");
+  }
+  window.addEventListener("resize", setEdge);
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(setEdge).observe(document.documentElement);
+  setEdge();
   function mascotFor(d) {
     d = d || new Date(); const day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
     return MASCOT_ORDER[day % 4];
