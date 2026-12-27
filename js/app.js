@@ -442,7 +442,7 @@
         <div class="head-actions"><button class="icon-btn ghost ${showSearch ? "on" : ""}" data-act="toggleSearch" aria-label="搜尋" aria-expanded="${showSearch}">${icon("search")}</button>
           <details class="pop-menu"><summary class="icon-btn ghost" aria-label="更多">${icon("more_horiz")}</summary>
             <div class="pop"><button data-act="csv">${icon("download", "sm")}匯出 CSV</button><button data-act="copyQuizlet">${icon("content_copy", "sm")}複製給 Quizlet</button></div></details></div></div>
-      ${showSearch ? `<label class="search-box">${icon("search")}<input class="search" type="search" placeholder="搜尋日文、假名或中文" value="${esc(f.q || "")}" data-f="q"><button class="icon-btn sm" data-act="closeSearch" aria-label="關閉搜尋">${icon("close")}</button></label>` : ""}
+      ${showSearch ? `<label class="search-box">${icon("search")}<input class="search" type="search" placeholder="搜尋日文、假名或中文" aria-label="搜尋單字" value="${esc(f.q || "")}" data-f="q"><button class="icon-btn sm" data-act="closeSearch" aria-label="關閉搜尋">${icon("close")}</button></label>` : ""}
       ${filterBar(words, f, lessons)}
       <section class="card">${list.length ? list.map(vocabRow).join("") : emptyState("沒有符合的字，換個關鍵字試試。", "egg")}</section>
       ${list.length ? `<a class="btn primary block" href="#/practice?from=vocab">${icon("style")}用這 ${list.length} 個字練習</a>` : ""}`;
