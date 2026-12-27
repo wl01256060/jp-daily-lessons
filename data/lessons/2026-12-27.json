@@ -26,7 +26,7 @@
   ],
   "menu": {
     "title": "菜單（全部品項）",
-    "note": "品項來自山梨縣觀光網（2025 年 4 月資料，河口湖北本店）。",
+    "note": "這家店只有一種ほうとう，其他都是配菜。品項來自山梨縣觀光網（2025 年 4 月資料），和評論提到的一致。",
     "items": [
       { "ja": "{不動|ふどう}ほうとう", "zh": "招牌餺飥（鐵鍋味噌燉麵）" },
       { "ja": "もつ{煮|に}", "zh": "燉內臟" },
@@ -131,6 +131,7 @@
     { "title": "名物ほうとう不動 東恋路店｜tabiiro", "url": "https://tabiiro.jp/gourmet/s/309270-minamitsuru-houtou-fudou_higashikoiji/", "checked": "2026-12-27" },
     { "title": "河口湖名物 ほうとう不動｜やまなし観光ナビ", "url": "https://www.yamanashi-kankou.jp/kankou/eat/p3_0111.html", "checked": "2026-12-27" },
     { "title": "真っ白な外観が斬新すぎる！山梨「ほうとう不動 東恋路店」｜TRAVEL JP", "url": "https://www.travel.co.jp/guide/article/22042/", "checked": "2026-12-27" },
-    { "title": "Houtou Fudo Kawaguchiko Station｜Japan Cheapo", "url": "https://japancheapo.com/restaurant/houtou-fudo-kawaguchiko-station", "checked": "2026-12-27" }
+    { "title": "Houtou Fudo Kawaguchiko Station｜Japan Cheapo", "url": "https://japancheapo.com/restaurant/houtou-fudo-kawaguchiko-station", "checked": "2026-12-27" },
+    { "title": "ほうとう不動 東恋路店の口コミ｜エキテン", "url": "https://www.ekiten.jp/shop_6371387/review/", "checked": "2026-12-27" }
   ]
 }

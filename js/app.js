@@ -423,15 +423,18 @@
   /* ---------- vocab list ---------- */
   function filterBar(words, f, lessons, extra) {
     const topics = Array.from(new Set(lessons.map(l => l.topic)));
-    const more = (f.topic ? 1 : 0) + (f.lesson ? 1 : 0);
-    return `<label class="search-box">${icon("search")}<input class="search" type="search" placeholder="搜尋日文、假名或中文" value="${esc(f.q || "")}" data-f="q"></label>
-      <div class="chips"><button class="chip ${!f.tag ? "on" : ""}" data-ftag="">全部</button>
+    const more = f.topic ? 1 : 0;
+    const byDate = lessons.slice().sort((x, y) => String(y.date).localeCompare(String(x.date)));
+    // 先選課（主要），再選類型（次要），最後才是搜尋和其他篩選
+    return `<div class="lesson-pick"><span class="lp-label">${icon("event_note", "sm")}課別</span>
+        <select class="lesson-select" data-f="lesson" aria-label="選擇課別"><option value="">全部課程（${lessons.length} 課）</option>${byDate.map(l => `<option value="${esc(l.id)}" ${f.lesson === l.id ? "selected" : ""}>${esc(fmtDate(l.date))}・${esc(l.title)}</option>`).join("")}</select>${icon("expand_more", "lp-chev")}</div>
+      <div class="chips type-chips" role="group" aria-label="類型"><button class="chip ${!f.tag ? "on" : ""}" data-ftag="">全部類型</button>
         ${Object.keys(TAGS).map(t => `<button class="chip ${f.tag === t ? "on" : ""}" data-ftag="${t}">${TAGS[t]}</button>`).join("")}
         <button class="chip ${f.weak ? "on" : ""}" data-fweak="1">常錯的</button></div>
+      <label class="search-box">${icon("search")}<input class="search" type="search" placeholder="搜尋日文、假名或中文" value="${esc(f.q || "")}" data-f="q"></label>
       <details class="more"><summary>${icon("filter_list", "sm")}更多篩選${extra ? "與匯出" : ""}${more ? `<span class="count">${more}</span>` : ""}${icon("expand_more", "chev sm")}</summary>
         <div class="more-body">
           <select data-f="topic"><option value="">所有主題</option>${topics.map(t => `<option value="${esc(t)}" ${f.topic === t ? "selected" : ""}>${esc(TOPICS[t] || t)}</option>`).join("")}</select>
-          <select data-f="lesson"><option value="">所有課</option>${lessons.map(l => `<option value="${esc(l.id)}" ${f.lesson === l.id ? "selected" : ""}>${esc(fmtDate(l.date))} ${esc(l.title)}</option>`).join("")}</select>
           ${extra || ""}
         </div></details>`;
   }
