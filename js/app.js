@@ -275,12 +275,20 @@
     { id: "quiz", name: "測驗", icon: "quiz" }
   ];
   let lessonTab = "intro";
-  function lessonHTML(L) {
+  function lessonHTML(L, isToday) {
     const p = L.place || {};
     const T = {};
 
-    // 標題卡
-    let hero = `<section class="hero">
+    // 標題：今日頁直接放在背景上（日期＋主題＋吉祥物探頭）；回顧進來的課用卡片
+    let hero;
+    if (isToday) {
+      const now = new Date(), wd = "日月火水木金土"[now.getDay()], mk = todaysMascot();
+      hero = `<section class="today-head"><div class="today-top"><div>
+        <p class="today-date">${now.getMonth() + 1}月${now.getDate()}日（${wd}）</p>
+        <div class="meta"><span class="pill">${icon(TOPIC_ICONS[L.topic] || "explore", "sm")}${esc(TOPICS[L.topic] || L.topic)}</span></div></div>
+        <div class="peek">${mascot(mk, "breathe", MASCOTS[mk].name)}</div></div>
+        <h1>${esc(L.title)}</h1>${L.subtitle ? `<p class="sub">${esc(L.subtitle)}</p>` : ""}`;
+    } else hero = `<section class="hero">
       <div class="meta"><span class="pill">${icon(TOPIC_ICONS[L.topic] || "explore", "sm")}${esc(TOPICS[L.topic] || L.topic)}</span><span class="pill ghost">${esc(fmtDate(L.date))}</span>${p.area ? `<span class="pill ghost">${esc(p.area)}</span>` : ""}</div>
       <h1>${esc(L.title)}</h1>${L.subtitle ? `<p class="sub">${esc(L.subtitle)}</p>` : ""}`;
     if (p.name) {
@@ -367,16 +375,6 @@
     </div>`;
   }
 
-  // 今日頁上方的問候（依手機時間）
-  function greetingHTML() {
-    const now = new Date(), hr = now.getHours();
-    const g = hr >= 5 && hr < 11 ? ["おはようございます", "早安"] : hr >= 11 && hr < 18 ? ["こんにちは", "午安"] : ["こんばんは", "晚安"];
-    const wd = "日月火水木金土"[now.getDay()];
-    const mk = todaysMascot();
-    return `<section class="greet card"><div class="greet-text"><p class="greet-date">${now.getMonth() + 1}月${now.getDate()}日（${wd}）・今天的日文課</p>
-      <h1 class="greet-hi"><span class="say" ${sayAttr(g[0])}>${g[0]}</span></h1><p class="greet-zh">${g[1]}！點日文就會念給你聽。</p></div>
-      <div class="peek">${mascot(mk, "breathe", MASCOTS[mk].name)}</div></section>`;
-  }
   async function viewToday() {
     setTab("today");
     const idx = await loadIndex();
@@ -392,7 +390,7 @@
     const older = idx.lessons[i + 1], newer = idx.lessons[i - 1];
     if (!$app._lesson || $app._lesson.id !== id) lessonTab = "intro";
     const bye = isToday ? `<div class="see-you">${mascot("cloud", "breathe")}<div><b class="say jp" ${sayAttr("またあした")}>またあした！</b><span>明天見，明天會有新的一課。</span></div></div>` : "";
-    $app.innerHTML = (isToday ? greetingHTML() : "") + lessonHTML(L) + bye + `<div class="pager">
+    $app.innerHTML = lessonHTML(L, isToday) + bye + `<div class="pager">
       ${older ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(older.id)}">${icon("chevron_left")}前一課</a>` : "<span></span>"}
       ${newer ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(newer.id)}">下一課${icon("chevron_right")}</a>` : ""}</div>`;
     $app._lesson = L;
