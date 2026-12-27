@@ -511,7 +511,7 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 }
 /* 回顧列表：方塊顯示主題；課程頁的返回按鈕；完成日期 */
 .topic-tile { width: 60px; gap: 3px; }
-.topic-tile .msr { font-size: 24px; font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 24; }
+.topic-tile .msr { font-size: 24px; font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; }
 .topic-tile span { font-size: 11.5px; font-weight: 500; opacity: 1; white-space: nowrap; }
 .lesson-link .date .ar { display: inline-flex; align-items: center; gap: 2px; }
 .lesson-link .date .ar .msr.sm { font-size: 15px; }
