@@ -105,7 +105,7 @@
     return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
   }
   function mapLink(name, area, url) {
-    return `<a class="maplink" href="${esc(mapUrl(name, area, url))}" target="_blank" rel="noopener">📍 Google 地圖</a>`;
+    return `<a class="maplink" href="${esc(mapUrl(name, area, url))}" target="_blank" rel="noopener">${icon("location_on", "sm")}地圖</a>`;
   }
 
   /* ---------- data ---------- */
@@ -190,85 +190,140 @@
   }
 
   /* ---------- shared UI ---------- */
-  function prefsBar() {
-    return `<div class="toolbar">
-      <button class="chip ${S.prefs.furi ? "on" : ""}" data-pref="furi">振假名</button>
-      <button class="chip ${S.prefs.slow ? "on" : ""}" data-pref="slow">慢速語音</button>
-      <button class="chip ${document.body.classList.contains("hide-zh") ? "on" : ""}" data-pref="hidezh">遮中文</button>
-    </div>`;
+  // Material Symbols Rounded 圖示
+  function icon(name, cls) { return `<span class="msr${cls ? " " + cls : ""}" aria-hidden="true">${name}</span>`; }
+  const TOPIC_ICONS = { restaurant: "restaurant", hotel: "hotel", transit: "train", konbini: "storefront", sight: "photo_camera", shopping: "shopping_bag", onsen: "hot_tub", other: "explore" };
+  const TAG_ORDER = ["word", "menu", "phrase", "place"];
+
+  // 顯示設定面板（振假名／慢速語音／遮中文）
+  function sheetHTML() {
+    const sw = (key, label, desc, on) => `<button class="switch-row" role="switch" aria-checked="${on}" data-pref="${key}">
+      <span class="sw-text"><b>${label}</b><span>${desc}</span></span><span class="sw" aria-hidden="true"></span></button>`;
+    return `<div class="sheet-handle"></div><h2>顯示設定</h2>
+      ${sw("furi", "振假名", "漢字上面顯示讀音", S.prefs.furi)}
+      ${sw("slow", "慢速語音", "點日文時念慢一點", S.prefs.slow)}
+      ${sw("hidezh", "遮中文", "先遮住中文，點一下再看", document.body.classList.contains("hide-zh"))}
+      <p class="hint">${icon("info", "sm")} 點任何日文就會念出來。語音是手機或瀏覽器內建的合成語音，不是真人錄音。</p>
+      <button class="btn primary block" data-act="closeSheet">完成</button>`;
+  }
+  function openSheet() {
+    const sh = document.getElementById("sheet");
+    sh.querySelector(".sheet-panel").innerHTML = sheetHTML();
+    sh.hidden = false; requestAnimationFrame(() => sh.classList.add("open"));
+  }
+  function closeSheet() {
+    const sh = document.getElementById("sheet");
+    sh.classList.remove("open"); setTimeout(() => { sh.hidden = true; }, 200);
   }
   function voiceTip() {
     if (S.prefs.voiceTip) return "";
-    return `<div class="warn" id="voiceTip">點任何日文句子或單字就會念出來。語音是手機或瀏覽器內建的日文合成語音，不是真人錄音，語氣比較平。開「慢速語音」可以放慢。
-      <button class="btn small" data-act="dismissTip" style="margin-left:6px">知道了</button></div>`;
+    return `<div class="tip-row" id="voiceTip">${icon("touch_app")}<span>點任何日文句子或單字就會念出來。右上角 ${icon("tune", "sm")} 可以開振假名、慢速語音和遮中文。</span>
+      <button class="icon-btn sm" data-act="dismissTip" aria-label="知道了">${icon("close")}</button></div>`;
   }
   function applyPrefs() { document.body.classList.toggle("no-furi", !S.prefs.furi); }
   function setTab(name) {
-    document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === name));
+    document.querySelectorAll(".tabs a").forEach(a => {
+      const on = a.dataset.tab === name;
+      a.classList.toggle("on", on);
+      if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+  }
+  function factIcon(zh) {
+    if (/營業|時間|休/.test(zh)) return "schedule";
+    if (/現金|刷卡|円|付款|價/.test(zh)) return "payments";
+    if (/地址|站|走路|分鐘/.test(zh)) return "pin_drop";
+    if (/訂位|排隊/.test(zh)) return "group";
+    return "info";
   }
 
   /* ---------- lesson view ---------- */
+  const LESSON_TABS = [
+    { id: "intro", name: "介紹", icon: "storefront" },
+    { id: "talk", name: "對話", icon: "forum" },
+    { id: "words", name: "單字", icon: "menu_book" },
+    { id: "quiz", name: "測驗", icon: "quiz" }
+  ];
+  let lessonTab = "intro";
   function lessonHTML(L) {
     const p = L.place || {};
-    let h = `<div class="meta"><span class="chip">${esc(TOPICS[L.topic] || L.topic)}</span><span class="chip">${esc(fmtDate(L.date))}</span>${p.area ? `<span class="chip">${esc(p.area)}</span>` : ""}</div>
-      <h1>${esc(L.title)}</h1>${L.subtitle ? `<p class="sub">${esc(L.subtitle)}</p>` : ""}
-      ${prefsBar()}${voiceTip()}`;
+    const T = {};
 
+    // 標題卡
+    let hero = `<section class="hero">
+      <div class="meta"><span class="pill">${icon(TOPIC_ICONS[L.topic] || "explore", "sm")}${esc(TOPICS[L.topic] || L.topic)}</span><span class="pill ghost">${esc(fmtDate(L.date))}</span>${p.area ? `<span class="pill ghost">${esc(p.area)}</span>` : ""}</div>
+      <h1>${esc(L.title)}</h1>${L.subtitle ? `<p class="sub">${esc(L.subtitle)}</p>` : ""}`;
     if (p.name) {
-      h += `<section class="card"><div class="place-head"><div class="body">
-        <h2 class="jp say" ${sayAttr(p.name)}>${furi(p.name)}</h2>${p.zh ? `<p class="sub">${esc(p.zh)}</p>` : ""}</div>
-        ${mapLink(p.name, p.area, p.map)}</div>`;
-      if (L.intro && L.intro.length) {
-        h += `<div class="intro">` + L.intro.map(s => sent(furi(s.ja), s.ja, s.zh)).join("") + `</div>`;
-      }
-      if (p.facts && p.facts.length) {
-        h += `<h3>實用資訊</h3><ul class="facts">` + p.facts.map(f => `<li>${esc(f.zh)} <span class="checked">（${esc(f.checked ? "查於 " + fmtDate(f.checked) : "")}${f.sourceNote ? "，" + esc(f.sourceNote) : ""}）</span></li>`).join("") + `</ul>`;
-      }
-      if (p.caution) h += `<p class="warn">${esc(p.caution)}</p>`;
-      h += `</section>`;
+      hero += `<div class="hero-place"><div class="body"><div class="jp say place-name" ${sayAttr(p.name)}>${furi(p.name)}</div>${p.zh ? `<div class="sub">${esc(p.zh)}</div>` : ""}</div>
+        <a class="btn tonal" href="${esc(mapUrl(p.name, p.area, p.map))}" target="_blank" rel="noopener">${icon("location_on")}地圖</a></div>`;
     }
+    hero += `</section>`;
 
+    // 介紹
+    let h = "";
+    if (L.intro && L.intro.length) {
+      h += `<section class="card"><h2>${icon("auto_stories")}介紹</h2><div class="intro">` + L.intro.map(x => sent(furi(x.ja), x.ja, x.zh)).join("") + `</div></section>`;
+    }
+    if (p.facts && p.facts.length) {
+      h += `<section class="card"><details class="acc"><summary><h2>${icon("info")}實用資訊</h2>${icon("expand_more", "chev")}</summary>
+        <ul class="facts">` + p.facts.map(f => `<li>${icon(factIcon(f.zh))}<div><div>${esc(f.zh)}</div><div class="checked">${esc(f.checked ? "查於 " + fmtDate(f.checked) : "")}${f.sourceNote ? "・" + esc(f.sourceNote) : ""}</div></div></li>`).join("") + `</ul>
+        ${p.caution ? `<p class="warn">${icon("warning", "sm")} ${esc(p.caution)}</p>` : ""}</details></section>`;
+    }
     if (L.menu && L.menu.items && L.menu.items.length) {
-      h += `<section class="card"><h2>${esc(L.menu.title || "菜單")}</h2>${L.menu.note ? `<p class="sub">${esc(L.menu.note)}</p>` : ""}
+      h += `<section class="card"><h2>${icon("restaurant_menu")}${esc(L.menu.title || "菜單")}</h2>${L.menu.note ? `<p class="sub">${esc(L.menu.note)}</p>` : ""}
         <div class="menu">` + L.menu.items.map(it => `<div class="menu-row">${pair(furi(it.ja), it.ja, it.zh)}</div>`).join("") + `</div></section>`;
     }
-
-    (L.dialogues || []).forEach(d => {
-      h += `<section class="card"><h2>${esc(d.title)}</h2>${d.scene ? `<p class="sub">${esc(d.scene)}</p>` : ""}` +
-        d.lines.map(ln => `<div class="line ${ln.who === "me" ? "me" : ""}"><div class="who">${ln.who === "me" ? "你" : esc(d.staff || "店員")}</div>
-          <div class="bubble">${sent(furi(ln.ja), ln.ja, ln.zh, ln.note ? `<div class="note">💡 ${esc(ln.note)}</div>` : "")}</div></div>`).join("") +
-        `</section>`;
-    });
-
-    if (L.phrases && L.phrases.length) {
-      h += `<section class="card"><h2>現在日本人真的會這樣說</h2>` + L.phrases.map(ph => `<div class="item">${sent(furi(ph.ja), ph.ja, ph.zh, ph.note ? `<div class="hint">${esc(ph.note)}</div>` : "")}</div>`).join("") + `</section>`;
-    }
-
     if (L.places && L.places.length) {
-      h += `<section class="card"><h2>今日地名</h2>` + L.places.map(pl => `<div class="place">
+      h += `<section class="card"><h2>${icon("location_on")}今日地名</h2>` + L.places.map(pl => `<div class="place">
         <div class="pair"><div class="ja say" ${sayAttr(pl.kana)}><span class="pl-ja">${esc(pl.ja)}</span> <span class="kana">${esc(pl.kana)}</span></div>
         <div class="zh">${esc(pl.zh || "")}</div>
         <div class="tip">${esc(pl.tip || "")} ${mapLink(pl.ja, "", pl.map)}</div></div></div>`).join("") + `</section>`;
     }
-
-    if (L.vocab && L.vocab.length) {
-      h += `<section class="card"><div class="row"><div class="body"><h2>本課單字（${L.vocab.length}）</h2></div>
-        <a class="btn small" href="#/practice?lesson=${encodeURIComponent(L.id)}">練習這課</a></div>` +
-        L.vocab.map(vocabRow).join("") + `</section>`;
+    if (L.sources && L.sources.length) {
+      h += `<section class="card"><details class="acc"><summary><h2>${icon("link")}資料來源</h2>${icon("expand_more", "chev")}</summary><ul class="sources">` +
+        L.sources.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>${x.checked ? ` <span class="checked">查於 ${esc(fmtDate(x.checked))}</span>` : ""}</li>`).join("") +
+        `</ul><p class="hint">店家資訊和營業時間會變動，出發前請再確認一次。</p></details></section>`;
     }
+    T.intro = h;
 
+    // 對話
+    h = "";
+    (L.dialogues || []).forEach(d => {
+      h += `<section class="card"><h2>${icon("forum")}${esc(d.title)}</h2>${d.scene ? `<p class="sub">${esc(d.scene)}</p>` : ""}` +
+        d.lines.map(ln => `<div class="line ${ln.who === "me" ? "me" : ""}"><div class="who">${ln.who === "me" ? "你" : esc(d.staff || "店員")}</div>
+          <div class="bubble">${sent(furi(ln.ja), ln.ja, ln.zh, ln.note ? `<div class="note">${icon("lightbulb", "sm")} ${esc(ln.note)}</div>` : "")}</div></div>`).join("") +
+        `</section>`;
+    });
+    if (L.phrases && L.phrases.length) {
+      h += `<section class="card"><h2>${icon("chat_bubble")}現在日本人真的會這樣說</h2>` + L.phrases.map(ph => `<div class="item">${sent(furi(ph.ja), ph.ja, ph.zh, ph.note ? `<div class="hint">${esc(ph.note)}</div>` : "")}</div>`).join("") + `</section>`;
+    }
+    T.talk = h;
+
+    // 單字（分組）
+    h = "";
+    if (L.vocab && L.vocab.length) {
+      h += `<a class="btn primary block" href="#/practice?lesson=${encodeURIComponent(L.id)}">${icon("style")}練習這課的 ${L.vocab.length} 個字</a>`;
+      TAG_ORDER.concat(Object.keys(TAGS).filter(t => !TAG_ORDER.includes(t))).forEach(t => {
+        const g = L.vocab.filter(v => (v.tag || "word") === t);
+        if (g.length) h += `<section class="card"><h2>${esc(TAGS[t] || t)}<span class="count">${g.length}</span></h2>${g.map(vocabRow).join("")}</section>`;
+      });
+    }
+    T.words = h;
+
+    // 測驗
+    h = "";
     if (L.practice && L.practice.length) {
-      h += `<section class="card"><h2>小測驗</h2>` + L.practice.map((q, qi) => `<div class="quiz-q" data-q="${qi}"><div class="q">${qi + 1}. ${furi(q.q)}</div>
+      h += `<section class="card"><h2>${icon("quiz")}小測驗</h2>` + L.practice.map((q, qi) => `<div class="quiz-q" data-q="${qi}"><div class="q">${qi + 1}. ${furi(q.q)}</div>
         <div class="choices">` + q.choices.map((c, ci) => `<button class="choice" data-qi="${qi}" data-ci="${ci}">${furi(c)}</button>`).join("") +
         `</div><div class="explain" hidden></div></div>`).join("") + `</section>`;
     }
+    if (L.vocab && L.vocab.length) h += `<a class="btn tonal block" href="#/practice?lesson=${encodeURIComponent(L.id)}">${icon("style")}用這課的單字練習</a>`;
+    T.quiz = h;
 
-    if (L.sources && L.sources.length) {
-      h += `<section class="card"><details><summary>資料來源</summary><ul class="sources">` +
-        L.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>${s.checked ? ` <span class="checked">查於 ${esc(fmtDate(s.checked))}</span>` : ""}</li>`).join("") +
-        `</ul></details><p class="hint">店家資訊、價格和營業時間會變動，出發前請再確認一次。</p></section>`;
-    }
-    return h;
+    const tabs = LESSON_TABS.filter(t => T[t.id]);
+    if (!tabs.some(t => t.id === lessonTab)) lessonTab = tabs.length ? tabs[0].id : "intro";
+    return hero + voiceTip() +
+      `<div class="seg-wrap"><div class="seg" role="tablist">` + tabs.map(t => `<button role="tab" data-ltab="${t.id}" aria-selected="${t.id === lessonTab}">${icon(t.icon, "sm")}${t.name}</button>`).join("") + `</div></div>` +
+      tabs.map(t => `<div class="panel" data-panel="${t.id}" ${t.id === lessonTab ? "" : "hidden"}>${T[t.id]}</div>`).join("");
   }
   function vocabRow(w) {
     const t = w.tag || "word";
@@ -293,9 +348,10 @@
     const idx = await loadIndex();
     const i = idx.lessons.findIndex(l => l.id === id);
     const older = idx.lessons[i + 1], newer = idx.lessons[i - 1];
-    $app.innerHTML = lessonHTML(L) + `<div class="toolbar" style="justify-content:space-between">
-      ${older ? `<a class="btn" href="#/lesson/${encodeURIComponent(older.id)}">← 前一課</a>` : "<span></span>"}
-      ${newer ? `<a class="btn" href="#/lesson/${encodeURIComponent(newer.id)}">下一課 →</a>` : ""}</div>`;
+    if (!$app._lesson || $app._lesson.id !== id) lessonTab = "intro";
+    $app.innerHTML = lessonHTML(L) + `<div class="pager">
+      ${older ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(older.id)}">${icon("chevron_left")}前一課</a>` : "<span></span>"}
+      ${newer ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(newer.id)}">下一課${icon("chevron_right")}</a>` : ""}</div>`;
     $app._lesson = L;
     window.scrollTo(0, 0);
   }
@@ -307,24 +363,28 @@
     const f = S.filter.lessonTopic || "";
     const list = idx.lessons.filter(l => !f || l.topic === f);
     const topics = Array.from(new Set(idx.lessons.map(l => l.topic)));
-    $app.innerHTML = `<h1>回顧</h1><p class="sub">共 ${idx.lessons.length} 課，新的在上面。</p>
+    $app.innerHTML = `<div class="page-head"><h1>回顧</h1><p class="sub">共 ${idx.lessons.length} 課，新的在上面。</p></div>
       <div class="chips"><button class="chip ${!f ? "on" : ""}" data-ltopic="">全部</button>${topics.map(t => `<button class="chip ${f === t ? "on" : ""}" data-ltopic="${esc(t)}">${esc(TOPICS[t] || t)}</button>`).join("")}</div>` +
       (list.length ? list.map(l => `<a class="card lesson-link" href="#/lesson/${encodeURIComponent(l.id)}">
-        <div class="date">${esc(fmtDate(l.date))}・${esc(TOPICS[l.topic] || l.topic)}${S.seen[l.id] ? "" : " ・<b style='color:var(--red)'>未讀</b>"}</div>
-        <div class="t">${esc(l.title)}</div>${l.place ? `<div class="sub jp">${esc(plain(l.place))}</div>` : ""}</a>`).join("") : `<p class="empty">這個主題還沒有課。</p>`);
+        <span class="lesson-icon">${icon(TOPIC_ICONS[l.topic] || "explore")}</span>
+        <span class="body"><span class="date">${esc(fmtDate(l.date))}・${esc(TOPICS[l.topic] || l.topic)}${S.seen[l.id] ? "" : ` <b class="unread">未讀</b>`}</span>
+        <span class="t">${esc(l.title)}</span>${l.place ? `<span class="sub jp">${esc(plain(l.place))}</span>` : ""}</span>${icon("chevron_right", "chev")}</a>`).join("") : `<p class="empty">這個主題還沒有課。</p>`);
   }
 
   /* ---------- vocab list ---------- */
-  function filterBar(words, f, lessons) {
+  function filterBar(words, f, lessons, extra) {
     const topics = Array.from(new Set(lessons.map(l => l.topic)));
-    return `<input class="search" type="search" placeholder="搜尋日文、假名或中文" value="${esc(f.q || "")}" data-f="q">
-      <div class="chips" style="margin-top:8px"><button class="chip ${!f.tag ? "on" : ""}" data-ftag="">全部</button>
+    const more = (f.topic ? 1 : 0) + (f.lesson ? 1 : 0);
+    return `<label class="search-box">${icon("search")}<input class="search" type="search" placeholder="搜尋日文、假名或中文" value="${esc(f.q || "")}" data-f="q"></label>
+      <div class="chips"><button class="chip ${!f.tag ? "on" : ""}" data-ftag="">全部</button>
         ${Object.keys(TAGS).map(t => `<button class="chip ${f.tag === t ? "on" : ""}" data-ftag="${t}">${TAGS[t]}</button>`).join("")}
         <button class="chip ${f.weak ? "on" : ""}" data-fweak="1">常錯的</button></div>
-      <div class="toolbar">
-        <select data-f="topic"><option value="">所有主題</option>${topics.map(t => `<option value="${esc(t)}" ${f.topic === t ? "selected" : ""}>${esc(TOPICS[t] || t)}</option>`).join("")}</select>
-        <select data-f="lesson"><option value="">所有課</option>${lessons.map(l => `<option value="${esc(l.id)}" ${f.lesson === l.id ? "selected" : ""}>${esc(fmtDate(l.date))} ${esc(l.title)}</option>`).join("")}</select>
-      </div>`;
+      <details class="more"><summary>${icon("filter_list", "sm")}更多篩選${extra ? "與匯出" : ""}${more ? `<span class="count">${more}</span>` : ""}${icon("expand_more", "chev sm")}</summary>
+        <div class="more-body">
+          <select data-f="topic"><option value="">所有主題</option>${topics.map(t => `<option value="${esc(t)}" ${f.topic === t ? "selected" : ""}>${esc(TOPICS[t] || t)}</option>`).join("")}</select>
+          <select data-f="lesson"><option value="">所有課</option>${lessons.map(l => `<option value="${esc(l.id)}" ${f.lesson === l.id ? "selected" : ""}>${esc(fmtDate(l.date))} ${esc(l.title)}</option>`).join("")}</select>
+          ${extra || ""}
+        </div></details>`;
   }
   async function viewVocab() {
     setTab("vocab");
@@ -332,12 +392,11 @@
     const words = buildVocab(lessons);
     const f = S.filter.vocab || (S.filter.vocab = {});
     const list = filterVocab(words, f);
-    $app.innerHTML = `<h1>單字表</h1><p class="sub">所有課的單字、菜單、句子和地名都在這裡，共 ${words.length} 筆。</p>
-      ${filterBar(words, f, lessons)}
-      <div class="toolbar"><a class="btn primary" href="#/practice?from=vocab">用這些字練習（${list.length}）</a>
-        <button class="btn" data-act="csv">匯出 CSV</button><button class="btn" data-act="copyQuizlet">複製給 Quizlet</button></div>
-      ${prefsBar()}
-      <section class="card">${list.length ? list.map(vocabRow).join("") : `<p class="empty">沒有符合的字。</p>`}</section>`;
+    const exportBtns = `<div class="more-actions"><button class="btn tonal" data-act="csv">${icon("download", "sm")}匯出 CSV</button><button class="btn tonal" data-act="copyQuizlet">${icon("content_copy", "sm")}複製給 Quizlet</button></div>`;
+    $app.innerHTML = `<div class="page-head"><h1>單字表</h1><p class="sub">所有課的單字、菜單、句子和地名，共 ${words.length} 筆。</p></div>
+      ${filterBar(words, f, lessons, exportBtns)}
+      <section class="card">${list.length ? list.map(vocabRow).join("") : `<p class="empty">沒有符合的字。</p>`}</section>
+      ${list.length ? `<a class="btn primary block" href="#/practice?from=vocab">${icon("style")}用這 ${list.length} 個字練習</a>` : ""}`;
     $app._words = list;
   }
 
@@ -361,10 +420,10 @@
   /* ---------- practice ---------- */
   let P = null; // current session
   const MODES = {
-    flash: { name: "翻卡", desc: "看日文想意思，點一下翻面" },
-    ja2zh: { name: "選中文", desc: "看日文選正確意思" },
-    zh2ja: { name: "選日文", desc: "看中文選正確日文" },
-    listen: { name: "聽音選字", desc: "聽發音選出日文" }
+    flash: { name: "翻卡", desc: "看日文想意思，點一下翻面", icon: "style" },
+    ja2zh: { name: "選中文", desc: "看日文選正確意思", icon: "translate" },
+    zh2ja: { name: "選日文", desc: "看中文選正確日文", icon: "edit_note" },
+    listen: { name: "聽音選字", desc: "聽發音選出日文", icon: "hearing" }
   };
   async function viewPractice(params) {
     setTab("practice");
@@ -376,12 +435,11 @@
     else f = S.filter.practice || {};
     S.filter.practice = f; save();
     const pool = filterVocab(words, f);
-    $app.innerHTML = `<h1>練習</h1><p class="sub">答錯的字之後會比較常出現。進度只存在這支手機的瀏覽器裡。</p>
+    $app.innerHTML = `<div class="page-head"><h1>練習</h1><p class="sub">答錯的字之後會比較常出現。進度只存在這個瀏覽器裡。</p></div>
+      <div class="mode-grid">${Object.keys(MODES).map(m => `<button data-mode="${m}" ${pool.length < (m === "flash" ? 1 : 2) ? "disabled" : ""}><span class="mode-icon">${icon(MODES[m].icon)}</span><b>${MODES[m].name}</b><span>${MODES[m].desc}</span></button>`).join("")}</div>
+      <section class="card"><h2>${icon("tune")}練習範圍<span class="count">${pool.length} 個字</span></h2>
       ${filterBar(words, f, lessons).replace(/data-f=/g, "data-pf=").replace(/data-ftag=/g, "data-pftag=").replace(/data-fweak=/g, "data-pfweak=")}
-      <p class="sub">目前範圍：${pool.length} 個字</p>
-      <div class="toolbar"><select id="pcount"><option value="10">每回 10 題</option><option value="20">每回 20 題</option><option value="0">全部</option></select></div>
-      <div class="mode-grid">${Object.keys(MODES).map(m => `<button data-mode="${m}" ${pool.length < (m === "flash" ? 1 : 2) ? "disabled" : ""}><b>${MODES[m].name}</b><span>${MODES[m].desc}</span></button>`).join("")}</div>
-      ${voiceTip()}`;
+      <label class="field">每回題數<select id="pcount"><option value="10">10 題</option><option value="20">20 題</option><option value="0">全部</option></select></label></section>`;
     $app._pool = pool; $app._all = words;
   }
   function startSession(mode) {
@@ -416,7 +474,7 @@
     let prompt, field, cls = "";
     if (P.mode === "ja2zh") { prompt = `<div class="big say" ${sayAttr(w.kana || w.ja)}>${esc(plain(w.ja))}</div><div class="kana">${esc(w.kana || "")}</div><p class="hint">點日文聽發音</p>`; field = "zh"; }
     else if (P.mode === "zh2ja") { prompt = `<div class="big" style="font-family:var(--tc);font-size:26px">${esc(w.zh)}</div>`; field = "ja"; cls = "jpc"; }
-    else { prompt = `<div class="listen say" ${sayAttr(w.kana || w.ja)}>🔊<span>點這裡再聽一次</span></div>`; field = "ja"; cls = "jpc"; }
+    else { prompt = `<div class="listen say" ${sayAttr(w.kana || w.ja)}>${icon("volume_up")}<span>點這裡再聽一次</span></div>`; field = "ja"; cls = "jpc"; }
     const opts = shuffle([w].concat(distractors(w, field)));
     $app.innerHTML = head + `<section class="card flash" style="cursor:default">${prompt}</section>
       <div class="choices">${opts.map(o => `<button class="choice ${cls}" data-pick="${esc(o.key)}">${esc(field === "zh" ? o.zh : plain(o.ja))}${P.mode === "listen" ? "" : ""}</button>`).join("")}</div>`;
@@ -462,12 +520,23 @@
       return;
     }
     if (t.dataset.pref) {
-      if (t.dataset.pref === "hidezh") document.body.classList.toggle("hide-zh");
-      else { S.prefs[t.dataset.pref] = !S.prefs[t.dataset.pref]; save(); applyPrefs(); }
-      t.classList.toggle("on");
+      let on;
+      if (t.dataset.pref === "hidezh") on = document.body.classList.toggle("hide-zh");
+      else { on = S.prefs[t.dataset.pref] = !S.prefs[t.dataset.pref]; save(); applyPrefs(); }
+      t.setAttribute("aria-checked", String(on));
+      return;
+    }
+    if (t.dataset.ltab) {
+      lessonTab = t.dataset.ltab;
+      document.querySelectorAll("[data-ltab]").forEach(b => b.setAttribute("aria-selected", String(b === t)));
+      document.querySelectorAll("[data-panel]").forEach(pn => { pn.hidden = pn.dataset.panel !== lessonTab; });
+      const seg = document.querySelector(".seg-wrap");
+      if (seg && window.scrollY > seg.offsetTop - 64) window.scrollTo(0, seg.offsetTop - 64);
       return;
     }
     const act = t.dataset.act;
+    if (act === "openSheet") { openSheet(); return; }
+    if (act === "closeSheet") { closeSheet(); return; }
     if (act === "dismissTip") { S.prefs.voiceTip = true; save(); const v = document.getElementById("voiceTip"); if (v) v.remove(); return; }
     if (act === "csv") { exportCSV($app._words || []); return; }
     if (act === "copyQuizlet") { copyQuizlet($app._words || []); return; }
@@ -515,6 +584,7 @@
     }
   });
   document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !document.getElementById("sheet").hidden) { closeSheet(); return; }
     if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-say]")) {
       e.preventDefault(); speak(e.target.dataset.say, e.target);
     }
@@ -553,6 +623,7 @@
     const [path, qs] = hash.split("?");
     const parts = path.split("/").map(decodeURIComponent);
     const params = new URLSearchParams(qs || "");
+    if (parts[0] && parts[0] !== "lesson") $app._lesson = null; // 離開課程頁，下次回來從「介紹」開始
     try {
       if (!parts[0]) await viewToday();
       else if (parts[0] === "lessons") await viewLessons();
