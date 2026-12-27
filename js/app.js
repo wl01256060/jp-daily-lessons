@@ -95,6 +95,21 @@
   function sent(jaHtml, sayText, zhText, extra) {
     return pair(jaHtml, sayText, zhText, extra).replace('<div class="pair">', '<div class="pair stack">');
   }
+  // 單字的讀音做成振假名放在漢字上面：漢字的部分配上讀音，假名的部分照原樣
+  const KANJI = /[\u3400-\u9fff\uf900-\ufaff々〆ヶ]/;
+  function toHira(t) { return t.replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)); }
+  function rubyWord(ja, kana) {
+    ja = plain(ja || ""); kana = kana || "";
+    if (!kana || !KANJI.test(ja)) return esc(ja);
+    const runs = ja.match(/[\u3400-\u9fff\uf900-\ufaff々〆ヶ]+|[\u3041-\u3096\u30a1-\u30fa\u30fc]+|[^\u3400-\u9fff\uf900-\ufaff々〆ヶ\u3041-\u3096\u30a1-\u30fa\u30fc]+/g) || [];
+    const kind = r => KANJI.test(r[0]) ? "k" : /[\u3041-\u3096\u30a1-\u30fa\u30fc]/.test(r[0]) ? "a" : "p";
+    const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = "^" + runs.map(r => kind(r) === "k" ? "(.+?)" : kind(r) === "a" ? reEsc(toHira(r)) : "").join("") + "$";
+    const m = new RegExp(pattern).exec(toHira(kana).replace(/[^\u3041-\u3096\u30fc]/g, ""));
+    if (!m) return `<ruby>${esc(ja)}<rt>${esc(kana)}</rt></ruby>`;
+    let g = 1;
+    return runs.map(r => kind(r) === "k" ? `<ruby>${esc(r)}<rt>${esc(m[g++])}</rt></ruby>` : esc(r)).join("");
+  }
   function pair(jaHtml, sayText, zhText, extra) {
     return `<div class="pair"><div class="ja say" ${sayAttr(sayText)}>${jaHtml}</div><div class="zh">${esc(zhText || "")}</div>${extra || ""}</div>`;
   }
@@ -319,7 +334,7 @@
     }
     if (L.places && L.places.length) {
       h += `<section class="row-section"><div class="row-head"><h2>${icon("location_on")}今日地名</h2></div><div class="hscroll">` + L.places.map(pl => `<article class="card place-card">
-        <div class="say place-say" ${sayAttr(pl.kana)}><span class="pl-ja">${esc(pl.ja)}</span><span class="kana">${esc(pl.kana)}</span></div>
+        <div class="say place-say" ${sayAttr(pl.kana)}><span class="pl-ja">${rubyWord(pl.ja, pl.kana)}</span></div>
         <div class="zh">${esc(pl.zh || "")}</div>
         <div class="divider"></div>
         <div class="tip">${esc(pl.tip || "")}</div>
@@ -381,7 +396,7 @@
       tabs.map(t => `<div class="panel" data-panel="${t.id}" ${t.id === lessonTab ? "" : "hidden"}>${T[t.id]}</div>`).join("");
   }
   function vocabRow(w) {
-    const word = `<span class="w">${esc(plain(w.ja))}</span><span class="kana">${esc(w.kana || "")}</span>`;
+    const word = `<span class="w">${rubyWord(w.ja, w.kana)}</span>`;
     return `<div class="vocab-item">
       <div class="pair"><div class="ja say" ${sayAttr(w.kana || w.ja)}>${word}</div>
         <div class="zh">${esc(w.zh)}</div></div>

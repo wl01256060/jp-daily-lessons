@@ -269,7 +269,8 @@ body.hide-zh .zh.peek { filter: none; }
 .hscroll::-webkit-scrollbar { display: none; }
 .place-card { flex: none; width: min(78%, 280px); scroll-snap-align: start; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .place-say { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 4px 8px; margin: -4px -8px 0; }
-.place-card .pl-ja { font-family: var(--jp); font-size: 22px; font-weight: 700; }
+.place-card .pl-ja { font-family: var(--jp); font-size: 22px; font-weight: 700; line-height: 1.9; }
+.place-card .pl-ja rt, .vocab-item .w rt { font-weight: 400; }
 .place-card .kana { font-family: var(--jp); color: var(--accent-text); font-size: 14px; }
 .place-card .zh { font-size: 13px; color: var(--muted); }
 .place-card .divider { height: 1px; background: var(--line); margin: 8px 0; }
@@ -284,7 +285,7 @@ body.hide-zh .zh.peek { filter: none; }
 .vocab-item { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .vocab-item:last-child { border-bottom: 0; padding-bottom: 0; }
 .vocab-item:first-of-type { padding-top: 0; }
-.vocab-item .w { font-size: 18px; font-weight: 700; }
+.vocab-item .w { font-size: 18px; font-weight: 700; line-height: 1.9; }
 .vocab-item .kana { font-family: var(--jp); color: var(--muted); font-size: 13px; margin-left: 6px; }
 .vocab-item .pair.ex { margin-top: 4px; }
 .vocab-item .pair.ex > .ja { font-size: 14px; color: var(--muted); line-height: 1.8; background: transparent; }
