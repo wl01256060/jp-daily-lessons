@@ -8,6 +8,60 @@
       "title": "在河口湖吃鐵鍋ほうとう",
       "place": "名物ほうとう不動 東恋路店",
       "file": "data/lessons/2026-12-27.json"
+    },
+    {
+      "id": "2026-12-28",
+      "date": "2026-12-28",
+      "topic": "hotel",
+      "area": "新宿",
+      "title": "在新宿哥吉拉飯店寄行李、辦入住",
+      "place": "ホテルグレイスリー新宿",
+      "file": "data/lessons/2026-12-28.json"
+    },
+    {
+      "id": "2026-12-29",
+      "date": "2026-12-29",
+      "topic": "transit",
+      "area": "河口湖",
+      "title": "搭河口湖周遊巴士紅線",
+      "place": "河口湖周遊バス（レッドライン）",
+      "file": "data/lessons/2026-12-29.json"
+    },
+    {
+      "id": "2026-12-30",
+      "date": "2026-12-30",
+      "topic": "konbini",
+      "area": "河口湖",
+      "title": "在河口湖站前的「富士山 LAWSON」結帳",
+      "place": "ローソン河口湖駅前店",
+      "file": "data/lessons/2026-12-30.json"
+    },
+    {
+      "id": "2026-12-31",
+      "date": "2026-12-31",
+      "topic": "sight",
+      "area": "淺草",
+      "title": "逛淺草寺：問路、參拜、抽籤",
+      "place": "浅草寺",
+      "file": "data/lessons/2026-12-31.json"
+    },
+    {
+      "id": "2027-01-01",
+      "date": "2027-01-01",
+      "topic": "shopping",
+      "area": "澀谷",
+      "title": "在澀谷 MEGA 唐吉訶德買東西、辦退稅",
+      "place": "MEGAドン・キホーテ渋谷本店",
+      "file": "data/lessons/2027-01-01.json"
+    },
+    {
+      "id": "2027-01-02",
+      "date": "2027-01-02",
+      "topic": "onsen",
+      "area": "河口湖",
+      "title": "在看得到富士山的日歸溫泉「ゆらり」泡湯",
+      "place": "富士眺望の湯 ゆらり",
+      "file": "data/lessons/2027-01-02.json"
     }
   ]
 }
