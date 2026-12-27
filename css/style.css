@@ -197,14 +197,15 @@ body.hide-zh .zh.peek { filter: none; }
 
 /* 課程分頁 */
 /* 課程分頁固定在頂部時用實色底，滿版接住頂部列，內容不會從後面透出來 */
-.seg-wrap { position: sticky; top: calc(var(--top-h, 56px) - 1px); z-index: 5; padding: 12px var(--edge) 8px; margin: 0 calc(-1 * var(--edge)); background: transparent; }
+.seg-wrap { position: sticky; top: calc(var(--top-h, 56px) - 1px); z-index: 5; padding: 8px var(--edge) 6px; margin: 0 calc(-1 * var(--edge)); background: transparent; }
 .seg-wrap.stuck { background: var(--chrome); }
-.seg { display: flex; gap: 4px; background: var(--card-solid); border-radius: 999px; padding: 5px; box-shadow: var(--shadow); border: var(--glass-border); }
+.seg { display: flex; gap: 2px; background: var(--card-solid); border-radius: 999px; padding: 3px; box-shadow: 0 1px 4px rgba(60, 70, 110, .08); border: var(--glass-border); }
 .seg button {
-  flex: 1; border: 0; background: transparent; border-radius: 999px; padding: 8px 4px; cursor: pointer;
-  font-size: 14px; font-weight: 500; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  flex: 1; border: 0; background: transparent; border-radius: 999px; padding: 5px 4px; cursor: pointer;
+  font-size: 13px; font-weight: 500; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 4px;
 }
-.seg button[aria-selected="true"] { background: var(--accent-grad); color: var(--accent-ink); box-shadow: var(--shadow-accent); }
+.seg button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-text); box-shadow: none; }
+.seg button .msr { font-size: 16px; }
 @media (max-width: 360px) { .seg button .msr { display: none; } }
 
 /* 點日文就念 */
