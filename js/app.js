@@ -71,13 +71,14 @@
     if (!("speechSynthesis" in window)) { toast("這個瀏覽器不支援語音"); return; }
     speechSynthesis.cancel();
     if (speakingBtn) speakingBtn.classList.remove("speaking");
+    speakingBtn = null;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "ja-JP";
     if (jaVoice) u.voice = jaVoice;
     u.rate = S.prefs.slow ? 0.7 : 1.0;
     if (btn) {
       btn.classList.add("speaking"); speakingBtn = btn;
-      u.onend = u.onerror = () => btn.classList.remove("speaking");
+      u.onend = u.onerror = () => { btn.classList.remove("speaking"); if (speakingBtn === btn) speakingBtn = null; };
     }
     speechSynthesis.speak(u);
     if (!jaVoice && !speak._warned) {
@@ -85,9 +86,22 @@
       setTimeout(() => { if (!jaVoice) toast("找不到日文語音，請在手機的文字轉語音設定加裝日文"); }, 800);
     }
   }
-  // 語音一律唸假名讀音，地名才不會被唸錯
-  function playBtn(text, label) {
-    return `<button class="play" data-say="${esc(reading(text))}" aria-label="${esc(label || "播放")}">▶</button>`;
+  // 點日文就念：把要念的假名放在 data-say，語音一律唸假名讀音，地名才不會被唸錯
+  function sayAttr(text) {
+    return `data-say="${esc(reading(text))}" role="button" tabindex="0"`;
+  }
+  // 日文（左）＋中文（右）一組
+  function pair(jaHtml, sayText, zhText, extra) {
+    return `<div class="pair"><div class="ja say" ${sayAttr(sayText)}>${jaHtml}</div><div class="zh">${esc(zhText || "")}</div>${extra || ""}</div>`;
+  }
+  // Google 地圖連結：有寫 map 就用，沒寫就用名稱＋地區搜尋
+  function mapUrl(name, area, url) {
+    if (url && /^https:\/\/(www\.)?google\.[a-z.]+\/maps|^https:\/\/maps\.app\.goo\.gl\//.test(url)) return url;
+    const q = [plain(name), area || ""].join(" ").trim();
+    return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+  }
+  function mapLink(name, area, url) {
+    return `<a class="maplink" href="${esc(mapUrl(name, area, url))}" target="_blank" rel="noopener">📍 Google 地圖</a>`;
   }
 
   /* ---------- data ---------- */
@@ -181,7 +195,7 @@
   }
   function voiceTip() {
     if (S.prefs.voiceTip) return "";
-    return `<div class="warn" id="voiceTip">語音是手機或瀏覽器內建的日文合成語音，不是真人錄音。念法清楚，但語氣比較平。點 ▶ 播放，開「慢速語音」可以放慢。
+    return `<div class="warn" id="voiceTip">點任何日文句子或單字就會念出來。語音是手機或瀏覽器內建的日文合成語音，不是真人錄音，語氣比較平。開「慢速語音」可以放慢。
       <button class="btn small" data-act="dismissTip" style="margin-left:6px">知道了</button></div>`;
   }
   function applyPrefs() { document.body.classList.toggle("no-furi", !S.prefs.furi); }
@@ -197,10 +211,11 @@
       ${prefsBar()}${voiceTip()}`;
 
     if (p.name) {
-      h += `<section class="card"><div class="row"><div class="body">
-        <h2 class="jp">${furi(p.name)}</h2>${p.zh ? `<p class="sub">${esc(p.zh)}</p>` : ""}</div>${playBtn(p.name, "播放店名")}</div>`;
+      h += `<section class="card"><div class="place-head"><div class="body">
+        <h2 class="jp say" ${sayAttr(p.name)}>${furi(p.name)}</h2>${p.zh ? `<p class="sub">${esc(p.zh)}</p>` : ""}</div>
+        ${mapLink(p.name, p.area, p.map)}</div>`;
       if (L.intro && L.intro.length) {
-        h += `<div class="intro">` + L.intro.map(s => `<div class="row"><div class="body"><p>${furi(s.ja)}</p><div class="zh">${esc(s.zh)}</div></div>${playBtn(s.ja)}</div>`).join("") + `</div>`;
+        h += `<div class="intro">` + L.intro.map(s => pair(furi(s.ja), s.ja, s.zh)).join("") + `</div>`;
       }
       if (p.facts && p.facts.length) {
         h += `<h3>實用資訊</h3><ul class="facts">` + p.facts.map(f => `<li>${esc(f.zh)} <span class="checked">（${esc(f.checked ? "查於 " + fmtDate(f.checked) : "")}${f.sourceNote ? "，" + esc(f.sourceNote) : ""}）</span></li>`).join("") + `</ul>`;
@@ -211,25 +226,25 @@
 
     if (L.menu && L.menu.items && L.menu.items.length) {
       h += `<section class="card"><h2>${esc(L.menu.title || "菜單")}</h2>${L.menu.note ? `<p class="sub">${esc(L.menu.note)}</p>` : ""}
-        <table class="menu">` + L.menu.items.map(it => `<tr><td style="width:40px">${playBtn(it.ja)}</td><td><div class="ja">${furi(it.ja)}</div><div class="zh">${esc(it.zh)}</div></td><td class="price">${esc(it.price || "")}</td></tr>`).join("") + `</table></section>`;
+        <div class="menu">` + L.menu.items.map(it => `<div class="menu-row">${pair(furi(it.ja), it.ja, it.zh)}</div>`).join("") + `</div></section>`;
     }
 
-    (L.dialogues || []).forEach((d, di) => {
-      h += `<section class="card"><div class="row"><div class="body"><h2>${esc(d.title)}</h2>${d.scene ? `<p class="sub">${esc(d.scene)}</p>` : ""}</div>
-        <button class="btn small" data-act="playAll" data-d="${di}">▶ 全部播放</button></div>` +
+    (L.dialogues || []).forEach(d => {
+      h += `<section class="card"><h2>${esc(d.title)}</h2>${d.scene ? `<p class="sub">${esc(d.scene)}</p>` : ""}` +
         d.lines.map(ln => `<div class="line ${ln.who === "me" ? "me" : ""}"><div class="who">${ln.who === "me" ? "你" : esc(d.staff || "店員")}</div>
-          <div class="bubble"><div class="ja">${furi(ln.ja)}</div><div class="zh">${esc(ln.zh)}</div>${ln.note ? `<div class="note">💡 ${esc(ln.note)}</div>` : ""}</div>${playBtn(ln.ja)}</div>`).join("") +
+          <div class="bubble">${pair(furi(ln.ja), ln.ja, ln.zh, ln.note ? `<div class="note">💡 ${esc(ln.note)}</div>` : "")}</div></div>`).join("") +
         `</section>`;
     });
 
     if (L.phrases && L.phrases.length) {
-      h += `<section class="card"><h2>現在日本人真的會這樣說</h2>` + L.phrases.map(ph => `<div class="vocab-item"><div class="body" style="flex:1"><div class="jp" style="font-size:17px">${furi(ph.ja)}</div><div class="zh">${esc(ph.zh)}</div>${ph.note ? `<div class="hint">${esc(ph.note)}</div>` : ""}</div>${playBtn(ph.ja)}</div>`).join("") + `</section>`;
+      h += `<section class="card"><h2>現在日本人真的會這樣說</h2>` + L.phrases.map(ph => `<div class="item">${pair(furi(ph.ja), ph.ja, ph.zh, ph.note ? `<div class="hint">${esc(ph.note)}</div>` : "")}</div>`).join("") + `</section>`;
     }
 
     if (L.places && L.places.length) {
-      h += `<section class="card"><h2>今日地名</h2>` + L.places.map(pl => `<div class="place row"><div class="body">
-        <span class="ja">${esc(pl.ja)}</span> <span class="kana">${esc(pl.kana)}</span>
-        <div class="zh">${esc(pl.zh || "")}</div><div class="tip">${esc(pl.tip || "")}</div></div>${playBtn(pl.kana, "播放地名")}</div>`).join("") + `</section>`;
+      h += `<section class="card"><h2>今日地名</h2>` + L.places.map(pl => `<div class="place">
+        <div class="pair"><div class="ja say" ${sayAttr(pl.kana)}><span class="pl-ja">${esc(pl.ja)}</span> <span class="kana">${esc(pl.kana)}</span></div>
+        <div class="zh">${esc(pl.zh || "")}</div>
+        <div class="tip">${esc(pl.tip || "")} ${mapLink(pl.ja, "", pl.map)}</div></div></div>`).join("") + `</section>`;
     }
 
     if (L.vocab && L.vocab.length) {
@@ -253,10 +268,12 @@
   }
   function vocabRow(w) {
     const t = w.tag || "word";
-    return `<div class="vocab-item"><div style="flex:1;min-width:0">
-      <span class="ja">${esc(plain(w.ja))}</span><span class="kana">${esc(w.kana || "")}</span><span class="tag ${esc(t)}">${esc(TAGS[t] || t)}</span>
-      <div class="zh">${esc(w.zh)}</div>${w.ex ? `<div class="ex">${furi(w.ex)}</div>` : ""}${w.exZh ? `<div class="hint zh">${esc(w.exZh)}</div>` : ""}</div>
-      ${playBtn(w.kana || w.ja)}</div>`;
+    const word = `<span class="w">${esc(plain(w.ja))}</span><span class="kana">${esc(w.kana || "")}</span>`;
+    return `<div class="vocab-item">
+      <div class="pair"><div class="ja say" ${sayAttr(w.kana || w.ja)}>${word}</div>
+        <div class="zh">${esc(w.zh)}<span class="tag ${esc(t)}">${esc(TAGS[t] || t)}</span></div></div>
+      ${w.ex ? `<div class="pair ex"><div class="ja say" ${sayAttr(w.ex)}>${furi(w.ex)}</div><div class="zh">${esc(w.exZh || "")}</div></div>` : ""}
+    </div>`;
   }
 
   async function viewToday() {
@@ -384,23 +401,22 @@
       <div class="progress"><div style="width:${Math.round(P.done / Math.max(P.total, 1) * 100)}%"></div></div>`;
     if (P.mode === "flash") {
       $app.innerHTML = head + `<section class="card flash" data-act="flip" id="flash">
-        <div class="big">${esc(plain(w.ja))}</div><div class="kana" hidden>${esc(w.kana || "")}</div>
+        <div class="big say" ${sayAttr(w.kana || w.ja)}>${esc(plain(w.ja))}</div><div class="kana" hidden>${esc(w.kana || "")}</div>
         <div class="ans" hidden>${esc(w.zh)}</div>${w.ex ? `<div class="ex" hidden>${furi(w.ex)}</div>` : ""}
-        <p class="hint" id="fliphint">點卡片翻面</p></section>
-        <div class="toolbar" style="justify-content:center">${playBtn(w.kana || w.ja)}</div>
+        <p class="hint" id="fliphint">點日文聽發音，點卡片其他地方翻面</p></section>
         <div class="toolbar" id="grade" style="justify-content:center" hidden>
           <button class="btn" data-grade="0" style="color:var(--red)">還不熟</button>
           <button class="btn primary" data-grade="1">記得了</button></div>`;
       return;
     }
     let prompt, field, cls = "";
-    if (P.mode === "ja2zh") { prompt = `<div class="big">${esc(plain(w.ja))}</div><div class="kana">${esc(w.kana || "")}</div>`; field = "zh"; }
+    if (P.mode === "ja2zh") { prompt = `<div class="big say" ${sayAttr(w.kana || w.ja)}>${esc(plain(w.ja))}</div><div class="kana">${esc(w.kana || "")}</div><p class="hint">點日文聽發音</p>`; field = "zh"; }
     else if (P.mode === "zh2ja") { prompt = `<div class="big" style="font-family:var(--tc);font-size:26px">${esc(w.zh)}</div>`; field = "ja"; cls = "jpc"; }
-    else { prompt = `<button class="play" style="width:72px;height:72px;font-size:26px" data-say="${esc(reading(w.kana || w.ja))}">▶</button><p class="hint">點 ▶ 再聽一次</p>`; field = "ja"; cls = "jpc"; }
+    else { prompt = `<div class="listen say" ${sayAttr(w.kana || w.ja)}>🔊<span>點這裡再聽一次</span></div>`; field = "ja"; cls = "jpc"; }
     const opts = shuffle([w].concat(distractors(w, field)));
     $app.innerHTML = head + `<section class="card flash" style="cursor:default">${prompt}</section>
       <div class="choices">${opts.map(o => `<button class="choice ${cls}" data-pick="${esc(o.key)}">${esc(field === "zh" ? o.zh : plain(o.ja))}${P.mode === "listen" ? "" : ""}</button>`).join("")}</div>`;
-    if (P.mode === "listen") setTimeout(() => speak(reading(w.kana || w.ja), $app.querySelector(".flash .play")), 250);
+    if (P.mode === "listen") setTimeout(() => speak(reading(w.kana || w.ja), $app.querySelector(".flash .listen")), 250);
   }
   function answer(ok) {
     const w = P.queue.shift();
@@ -429,13 +445,18 @@
 
   /* ---------- events ---------- */
   document.addEventListener("click", e => {
+    const sayEl = e.target.closest("[data-say]");
+    if (sayEl && !e.target.closest("a")) {
+      // 正在選字（反白）時不要念
+      const sel = window.getSelection && String(window.getSelection());
+      if (!sel) { speak(sayEl.dataset.say, sayEl); return; }
+    }
     const t = e.target.closest("button, [data-act]");
     if (!t) {
       const zh = e.target.closest(".zh");
       if (zh && document.body.classList.contains("hide-zh")) zh.classList.toggle("peek");
       return;
     }
-    if (t.dataset.say) { speak(t.dataset.say, t); return; }
     if (t.dataset.pref) {
       if (t.dataset.pref === "hidezh") document.body.classList.toggle("hide-zh");
       else { S.prefs[t.dataset.pref] = !S.prefs[t.dataset.pref]; save(); applyPrefs(); }
@@ -444,16 +465,6 @@
     }
     const act = t.dataset.act;
     if (act === "dismissTip") { S.prefs.voiceTip = true; save(); const v = document.getElementById("voiceTip"); if (v) v.remove(); return; }
-    if (act === "playAll") {
-      const d = $app._lesson.dialogues[Number(t.dataset.d)];
-      speechSynthesis.cancel();
-      d.lines.forEach(ln => {
-        const u = new SpeechSynthesisUtterance(reading(ln.ja));
-        u.lang = "ja-JP"; if (jaVoice) u.voice = jaVoice; u.rate = S.prefs.slow ? 0.7 : 1.0;
-        speechSynthesis.speak(u);
-      });
-      return;
-    }
     if (act === "csv") { exportCSV($app._words || []); return; }
     if (act === "copyQuizlet") { copyQuizlet($app._words || []); return; }
     if (act === "quit") { P = null; route(); return; }
@@ -497,6 +508,11 @@
     if (t.dataset.fweak != null || t.dataset.pfweak != null) {
       const f = S.filter[fk] || (S.filter[fk] = {});
       f.weak = !f.weak; save(); rerender(fk); return;
+    }
+  });
+  document.addEventListener("keydown", e => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-say]")) {
+      e.preventDefault(); speak(e.target.dataset.say, e.target);
     }
   });
   function rerender(fk) { if (fk === "vocab") viewVocab(); else viewPractice(new URLSearchParams()); }

@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TOPICS = {"restaurant", "hotel", "transit", "konbini", "sight", "shopping", "onsen", "other"}
 TAGS = {"word", "menu", "phrase", "place"}
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+MAP = re.compile(r"^https://(www\.google\.com/maps/|maps\.app\.goo\.gl/)")
 FURI = re.compile(r"\{([^|{}]+)\|([^|{}]+)\}")
 errors = []
 
@@ -61,6 +62,10 @@ for i, meta in enumerate(idx.get("lessons", [])):
     for j, pl in enumerate(L.get("places", [])):
         for k in ("ja", "kana", "tip"):
             if not pl.get(k): err(lw, f"places[{j}] 缺少 {k}")
+        if not MAP.match(str(pl.get("map", ""))):
+            err(lw, f"places[{j}] 要有 map（Google 地圖連結 https://www.google.com/maps/…）")
+    if (L.get("place") or {}).get("name") and not MAP.match(str(L["place"].get("map", ""))):
+        err(lw, "place 要有 map（Google 地圖連結 https://www.google.com/maps/…）")
     ids = set()
     for j, v in enumerate(L.get("vocab", [])):
         for k in ("id", "ja", "kana", "zh", "tag"):
