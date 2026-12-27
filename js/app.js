@@ -192,6 +192,37 @@
   /* ---------- shared UI ---------- */
   // Material Symbols Rounded 圖示
   function icon(name, cls) { return `<span class="msr${cls ? " " + cls : ""}" aria-hidden="true">${name}</span>`; }
+  // 吉祥物：蛋＝主角（問候、空白頁）、花生＝練習、愛心＝鼓勵、雲朵＝回顧、設定、載入、明天見
+  const MASCOTS = {
+    egg: { file: "img/mascots/egg.webp", name: "蛋蛋" },
+    peanut: { file: "img/mascots/peanut.webp", name: "花生" },
+    heart: { file: "img/mascots/heart.webp", name: "愛心" },
+    cloud: { file: "img/mascots/cloud.webp", name: "雲朵" }
+  };
+  const MASCOT_ORDER = ["egg", "peanut", "heart", "cloud"];
+  function mascot(key, cls, alt) {
+    const m = MASCOTS[key];
+    return `<img class="mascot ${key}${cls ? " " + cls : ""}" src="${m.file}" alt="${esc(alt == null ? "" : alt)}" ${alt ? "" : 'aria-hidden="true"'} draggable="false" loading="lazy">`;
+  }
+  function todaysMascot() {
+    const d = new Date(); const day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+    return MASCOT_ORDER[day % 4];
+  }
+  function emptyState(text, key) {
+    return `<div class="empty-state">${mascot(key || "egg", "breathe")}<p>${esc(text)}</p></div>`;
+  }
+  // 答對：愛心跳一下；答錯：花生歪頭（從右下角冒出來一下）
+  function react(ok) {
+    let el = document.getElementById("reaction");
+    if (!el) { el = document.createElement("div"); el.id = "reaction"; el.setAttribute("aria-hidden", "true"); document.body.appendChild(el); }
+    el.className = ""; el.innerHTML = mascot(ok ? "heart" : "peanut", ok ? "hop" : "tilt") + `<span class="bubble-say">${ok ? "答對了！" : "再想想～"}</span>`;
+    void el.offsetWidth; el.className = "show " + (ok ? "good" : "oops");
+    clearTimeout(react._t); react._t = setTimeout(() => { el.className = ""; }, ok ? 1300 : 1700);
+  }
+  function doneCard(title, sub) {
+    return `<section class="card done-card"><div class="done-row">${MASCOT_ORDER.map((k, i) => `<span style="--d:${i * 0.12}s">${mascot(k, "hop-in")}</span>`).join("")}</div>
+      <h2 class="done-title">${esc(title)}</h2><p class="sub">${esc(sub)}</p></section>`;
+  }
   const TOPIC_ICONS = { restaurant: "restaurant", hotel: "hotel", transit: "train", konbini: "storefront", sight: "photo_camera", shopping: "shopping_bag", onsen: "hot_tub", other: "explore" };
   const TAG_ORDER = ["word", "menu", "phrase", "place"];
 
@@ -199,7 +230,7 @@
   function sheetHTML() {
     const sw = (key, label, desc, on) => `<button class="switch-row" role="switch" aria-checked="${on}" data-pref="${key}">
       <span class="sw-text"><b>${label}</b><span>${desc}</span></span><span class="sw" aria-hidden="true"></span></button>`;
-    return `<div class="sheet-handle"></div><h2>顯示設定</h2>
+    return `<div class="sheet-handle"></div><div class="sheet-head">${mascot("cloud", "breathe")}<h2>顯示設定</h2></div>
       ${sw("furi", "振假名", "漢字上面顯示讀音", S.prefs.furi)}
       ${sw("slow", "慢速語音", "點日文時念慢一點", S.prefs.slow)}
       ${sw("hidezh", "遮中文", "先遮住中文，點一下再看", document.body.classList.contains("hide-zh"))}
@@ -342,13 +373,15 @@
     const now = new Date(), hr = now.getHours();
     const g = hr >= 5 && hr < 11 ? ["おはようございます", "早安"] : hr >= 11 && hr < 18 ? ["こんにちは", "午安"] : ["こんばんは", "晚安"];
     const wd = "日月火水木金土"[now.getDay()];
-    return `<section class="greet"><p class="greet-date">${now.getMonth() + 1}月${now.getDate()}日（${wd}）・今天的日文課</p>
-      <h1 class="greet-hi"><span class="say" ${sayAttr(g[0])}>${g[0]}</span></h1><p class="greet-zh">${g[1]}！點日文就會念給你聽。</p></section>`;
+    const mk = todaysMascot();
+    return `<section class="greet card"><div class="greet-text"><p class="greet-date">${now.getMonth() + 1}月${now.getDate()}日（${wd}）・今天的日文課</p>
+      <h1 class="greet-hi"><span class="say" ${sayAttr(g[0])}>${g[0]}</span></h1><p class="greet-zh">${g[1]}！點日文就會念給你聽。</p></div>
+      <div class="peek">${mascot(mk, "breathe", MASCOTS[mk].name)}</div></section>`;
   }
   async function viewToday() {
     setTab("today");
     const idx = await loadIndex();
-    if (!idx.lessons.length) { $app.innerHTML = `<p class="empty">還沒有課程。</p>`; return; }
+    if (!idx.lessons.length) { $app.innerHTML = emptyState("還沒有課程，明天再來看看吧！", "egg"); return; }
     await viewLesson(idx.lessons[0].id, true);
   }
   async function viewLesson(id, isToday) {
@@ -359,7 +392,8 @@
     const i = idx.lessons.findIndex(l => l.id === id);
     const older = idx.lessons[i + 1], newer = idx.lessons[i - 1];
     if (!$app._lesson || $app._lesson.id !== id) lessonTab = "intro";
-    $app.innerHTML = (isToday ? greetingHTML() : "") + lessonHTML(L) + `<div class="pager">
+    const bye = isToday ? `<div class="see-you">${mascot("cloud", "breathe")}<div><b class="say jp" ${sayAttr("またあした")}>またあした！</b><span>明天見，明天會有新的一課。</span></div></div>` : "";
+    $app.innerHTML = (isToday ? greetingHTML() : "") + lessonHTML(L) + bye + `<div class="pager">
       ${older ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(older.id)}">${icon("chevron_left")}前一課</a>` : "<span></span>"}
       ${newer ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(newer.id)}">下一課${icon("chevron_right")}</a>` : ""}</div>`;
     $app._lesson = L;
@@ -373,12 +407,12 @@
     const f = S.filter.lessonTopic || "";
     const list = idx.lessons.filter(l => !f || l.topic === f);
     const topics = Array.from(new Set(idx.lessons.map(l => l.topic)));
-    $app.innerHTML = `<div class="page-head"><h1>回顧</h1><p class="sub">共 ${idx.lessons.length} 課，新的在上面。</p></div>
+    $app.innerHTML = `<div class="page-head with-mascot"><div><h1>回顧</h1><p class="sub">共 ${idx.lessons.length} 課，新的在上面。</p></div>${mascot("cloud", "breathe head-mascot")}</div>
       <div class="chips"><button class="chip ${!f ? "on" : ""}" data-ltopic="">全部</button>${topics.map(t => `<button class="chip ${f === t ? "on" : ""}" data-ltopic="${esc(t)}">${esc(TOPICS[t] || t)}</button>`).join("")}</div>` +
       (list.length ? list.map(l => `<a class="card lesson-link" href="#/lesson/${encodeURIComponent(l.id)}">
-        <span class="date-pill"><b>${esc(String(Number(String(l.date).slice(8, 10))))}</b><span>${esc(String(Number(String(l.date).slice(5, 7))))}月</span></span>
+        <span class="date-pill c${Math.max(0, Object.keys(TOPICS).indexOf(l.topic)) % 4}"><b>${esc(String(Number(String(l.date).slice(8, 10))))}</b><span>${esc(String(Number(String(l.date).slice(5, 7))))}月</span></span>
         <span class="body"><span class="date">${icon(TOPIC_ICONS[l.topic] || "explore", "sm")}${esc(TOPICS[l.topic] || l.topic)}${S.seen[l.id] ? "" : ` <b class="unread">未讀</b>`}</span>
-        <span class="t">${esc(l.title)}</span>${l.place ? `<span class="sub jp">${esc(plain(l.place))}</span>` : ""}</span>${icon("chevron_right", "chev")}</a>`).join("") : `<p class="empty">這個主題還沒有課。</p>`);
+        <span class="t">${esc(l.title)}</span>${l.place ? `<span class="sub jp">${esc(plain(l.place))}</span>` : ""}</span>${icon("chevron_right", "chev")}</a>`).join("") : emptyState("這個主題還沒有課。", "egg"));
   }
 
   /* ---------- vocab list ---------- */
@@ -405,7 +439,7 @@
     const exportBtns = `<div class="more-actions"><button class="btn tonal" data-act="csv">${icon("download", "sm")}匯出 CSV</button><button class="btn tonal" data-act="copyQuizlet">${icon("content_copy", "sm")}複製給 Quizlet</button></div>`;
     $app.innerHTML = `<div class="page-head"><h1>單字表</h1><p class="sub">所有課的單字、菜單、句子和地名，共 ${words.length} 筆。</p></div>
       ${filterBar(words, f, lessons, exportBtns)}
-      <section class="card">${list.length ? list.map(vocabRow).join("") : `<p class="empty">沒有符合的字。</p>`}</section>
+      <section class="card">${list.length ? list.map(vocabRow).join("") : emptyState("沒有符合的字，換個關鍵字試試。", "egg")}</section>
       ${list.length ? `<a class="btn primary block" href="#/practice?from=vocab">${icon("style")}用這 ${list.length} 個字練習</a>` : ""}`;
     $app._words = list;
   }
@@ -445,7 +479,7 @@
     else f = S.filter.practice || {};
     S.filter.practice = f; save();
     const pool = filterVocab(words, f);
-    $app.innerHTML = `<div class="page-head"><h1>練習</h1><p class="sub">答錯的字之後會比較常出現。進度只存在這個瀏覽器裡。</p></div>
+    $app.innerHTML = `<div class="page-head with-mascot"><div><h1>練習</h1><p class="sub">答錯的字之後會比較常出現。進度只存在這個瀏覽器裡。</p></div>${mascot("peanut", "breathe head-mascot")}</div>
       <div class="mode-grid">${Object.keys(MODES).map(m => `<button data-mode="${m}" ${pool.length < (m === "flash" ? 1 : 2) ? "disabled" : ""}><span class="mode-icon">${icon(MODES[m].icon)}</span><b>${MODES[m].name}</b><span>${MODES[m].desc}</span></button>`).join("")}</div>
       <section class="card"><h2>${icon("tune")}練習範圍<span class="count">${pool.length} 個字</span></h2>
       ${filterBar(words, f, lessons).replace(/data-f=/g, "data-pf=").replace(/data-ftag=/g, "data-pftag=").replace(/data-fweak=/g, "data-pfweak=")}
@@ -506,8 +540,7 @@
   function renderResult() {
     P.pool.forEach(w => delete w._miss);
     const pct = Math.round(P.right / Math.max(P.done, 1) * 100);
-    $app.innerHTML = `<h1>這回練完了</h1><section class="card"><div class="result-big">${pct}%</div>
-      <p class="sub" style="text-align:center">答對 ${P.right} / ${P.done}</p></section>
+    $app.innerHTML = doneCard("這回練完了！", `答對 ${P.right} / ${P.done}（${pct}%）`) + `
       ${P.missed.length ? `<section class="card"><h2>這回答錯的字</h2>${P.missed.map(vocabRow).join("")}</section>` : ""}
       <div class="toolbar"><button class="btn primary" data-mode="${P.mode}">再來一回</button><a class="btn" href="#/practice">換模式</a></div>`;
     // 讓「再來一回」用同一個範圍
@@ -558,7 +591,7 @@
       document.getElementById("grade").hidden = false;
       return;
     }
-    if (t.dataset.grade != null) { answer(t.dataset.grade === "1"); return; }
+    if (t.dataset.grade != null) { if (t.dataset.grade === "1") react(true); answer(t.dataset.grade === "1"); return; }
     if (t.dataset.mode) { startSession(t.dataset.mode); return; }
     if (t.dataset.pick != null) {
       if (t.disabled) return;
@@ -568,6 +601,7 @@
         if (b.dataset.pick === w.key) b.classList.add("right");
       });
       if (!ok) t.classList.add("wrong");
+      react(ok);
       if (P.mode !== "listen") speak(reading(w.kana || w.ja));
       setTimeout(() => answer(ok), ok ? 700 : 1600);
       return;
@@ -577,7 +611,14 @@
       const box = t.closest(".quiz-q");
       box.querySelectorAll(".choice").forEach((b, i) => { b.disabled = true; if (i === q.answer) b.classList.add("right"); });
       if (ci !== q.answer) t.classList.add("wrong");
+      box.dataset.done = ci === q.answer ? "right" : "wrong";
+      react(ci === q.answer);
       const ex = box.querySelector(".explain"); ex.hidden = false; ex.innerHTML = furi(q.explain || "");
+      const all = [...document.querySelectorAll(".quiz-q")];
+      if (all.every(b => b.dataset.done) && !document.querySelector("[data-panel=quiz] .done-card")) {
+        const right = all.filter(b => b.dataset.done === "right").length;
+        all[all.length - 1].closest(".card").insertAdjacentHTML("afterend", doneCard("這課完成了！", `小測驗答對 ${right} / ${all.length}。またあした！`));
+      }
       return;
     }
     if (t.dataset.ltopic != null) { S.filter.lessonTopic = t.dataset.ltopic; save(); viewLessons(); return; }
