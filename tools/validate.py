@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""檢查課程資料格式。用法：python3 tools/validate.py（在 repo 根目錄執行）"""
+import json, re, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOPICS = {"restaurant", "hotel", "transit", "konbini", "sight", "shopping", "onsen", "other"}
+TAGS = {"word", "menu", "phrase", "place"}
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+FURI = re.compile(r"\{([^|{}]+)\|([^|{}]+)\}")
+errors = []
+
+def err(where, msg):
+    errors.append(f"{where}: {msg}")
+
+def check_furi(where, s):
+    if not isinstance(s, str):
+        err(where, "必須是字串"); return
+    stripped = FURI.sub("", s)
+    if "{" in stripped or "}" in stripped or "|" in stripped:
+        err(where, f"振假名格式錯誤（要寫成 {{漢字|かな}}）：{s}")
+
+idx_path = ROOT / "data/lessons/index.json"
+idx = json.loads(idx_path.read_text(encoding="utf-8"))
+seen = set()
+for i, meta in enumerate(idx.get("lessons", [])):
+    w = f"index.json lessons[{i}]"
+    for k in ("id", "date", "topic", "title", "file"):
+        if not meta.get(k):
+            err(w, f"缺少 {k}")
+    if meta.get("id") in seen:
+        err(w, f"id 重複：{meta.get('id')}")
+    seen.add(meta.get("id"))
+    if meta.get("topic") not in TOPICS:
+        err(w, f"topic 不在清單裡：{meta.get('topic')}")
+    if not DATE.match(str(meta.get("date", ""))):
+        err(w, "date 要是 YYYY-MM-DD")
+    f = ROOT / str(meta.get("file", ""))
+    if not f.exists():
+        err(w, f"找不到檔案 {meta.get('file')}"); continue
+    try:
+        L = json.loads(f.read_text(encoding="utf-8"))
+    except Exception as e:
+        err(str(f), f"JSON 解析失敗：{e}"); continue
+    lw = meta["file"]
+    for k in ("id", "date", "topic", "title"):
+        if L.get(k) != meta.get(k):
+            err(lw, f"{k} 跟 index.json 不一致")
+    for j, s in enumerate(L.get("intro", [])):
+        check_furi(f"{lw} intro[{j}].ja", s.get("ja"))
+    for j, it in enumerate((L.get("menu") or {}).get("items", [])):
+        check_furi(f"{lw} menu.items[{j}].ja", it.get("ja"))
+        if not it.get("zh"): err(lw, f"menu.items[{j}] 缺少 zh")
+    for d, dl in enumerate(L.get("dialogues", [])):
+        if not dl.get("lines"): err(lw, f"dialogues[{d}] 沒有台詞")
+        for j, ln in enumerate(dl.get("lines", [])):
+            if ln.get("who") not in ("me", "staff"):
+                err(lw, f"dialogues[{d}].lines[{j}].who 要是 me 或 staff")
+            check_furi(f"{lw} dialogues[{d}].lines[{j}].ja", ln.get("ja"))
+            if not ln.get("zh"): err(lw, f"dialogues[{d}].lines[{j}] 缺少 zh")
+    for j, pl in enumerate(L.get("places", [])):
+        for k in ("ja", "kana", "tip"):
+            if not pl.get(k): err(lw, f"places[{j}] 缺少 {k}")
+    ids = set()
+    for j, v in enumerate(L.get("vocab", [])):
+        for k in ("id", "ja", "kana", "zh", "tag"):
+            if not v.get(k): err(lw, f"vocab[{j}] 缺少 {k}")
+        if v.get("tag") not in TAGS: err(lw, f"vocab[{j}].tag 不在清單裡：{v.get('tag')}")
+        if v.get("id") in ids: err(lw, f"vocab id 重複：{v.get('id')}")
+        ids.add(v.get("id"))
+        if "{" in str(v.get("ja", "")): err(lw, f"vocab[{j}].ja 不要加振假名，讀音放 kana")
+        if v.get("ex"): check_furi(f"{lw} vocab[{j}].ex", v["ex"])
+    if not any(v.get("tag") == "place" for v in L.get("vocab", [])) and L.get("places"):
+        err(lw, "places 裡的地名也要加進 vocab（tag: place）")
+    for j, q in enumerate(L.get("practice", [])):
+        ch = q.get("choices", [])
+        if len(ch) < 2: err(lw, f"practice[{j}] 至少要兩個選項")
+        if not isinstance(q.get("answer"), int) or not (0 <= q["answer"] < len(ch)):
+            err(lw, f"practice[{j}].answer 要是選項的索引（從 0 開始）")
+    for j, fct in enumerate((L.get("place") or {}).get("facts", [])):
+        if not DATE.match(str(fct.get("checked", ""))):
+            err(lw, f"place.facts[{j}] 要有 checked（查證日期 YYYY-MM-DD）")
+
+if errors:
+    print("\n".join(errors)); sys.exit(1)
+print(f"OK：{len(seen)} 課")

@@ -1,0 +1,549 @@
+/* 每日日文・東京河口湖 — 純前端，資料在 data/lessons/ */
+(function () {
+  "use strict";
+
+  const TOPICS = {
+    restaurant: "餐廳", hotel: "飯店", transit: "交通", konbini: "便利商店",
+    sight: "景點", shopping: "購物", onsen: "溫泉", other: "其他"
+  };
+  const TAGS = { word: "單字", menu: "菜單", phrase: "句子", place: "地名" };
+  const STORE_KEY = "jpdaily.v1";
+
+  const $app = document.getElementById("app");
+  let INDEX = null;            // data/lessons/index.json
+  const LESSONS = {};          // id -> lesson json
+  let ALL_LOADED = false;
+
+  /* ---------- storage ---------- */
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; }
+  }
+  const S = Object.assign({ words: {}, seen: {}, prefs: { furi: true, slow: false, voiceTip: false }, filter: {} }, load());
+  S.prefs = Object.assign({ furi: true, slow: false, voiceTip: false }, S.prefs);
+  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* 空間滿了就算了 */ } }
+
+  /* ---------- helpers ---------- */
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  // {漢字|かな} → ruby
+  function furi(s) {
+    const str = String(s == null ? "" : s);
+    let out = "", last = 0;
+    const re = /\{([^|{}]+)\|([^|{}]+)\}/g;
+    let m;
+    while ((m = re.exec(str))) {
+      out += esc(str.slice(last, m.index)) + "<ruby>" + esc(m[1]) + "<rt>" + esc(m[2]) + "</rt></ruby>";
+      last = re.lastIndex;
+    }
+    return out + esc(str.slice(last));
+  }
+  function plain(s) { return String(s || "").replace(/\{([^|{}]+)\|([^|{}]+)\}/g, "$1"); }
+  function reading(s) { return String(s || "").replace(/\{([^|{}]+)\|([^|{}]+)\}/g, "$2"); }
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+  function shuffle(a) {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function fmtDate(d) {
+    const [y, m, day] = String(d).split("-");
+    return y ? `${y}/${Number(m)}/${Number(day)}` : d;
+  }
+
+  /* ---------- speech (Web Speech API) ---------- */
+  let jaVoice = null;
+  function pickVoice() {
+    if (!("speechSynthesis" in window)) return;
+    const vs = speechSynthesis.getVoices().filter(v => /^ja(-|_|$)/i.test(v.lang));
+    jaVoice = vs.find(v => /google/i.test(v.name)) || vs.find(v => v.localService) || vs[0] || null;
+  }
+  if ("speechSynthesis" in window) {
+    pickVoice();
+    speechSynthesis.onvoiceschanged = pickVoice;
+  }
+  let speakingBtn = null;
+  function speak(text, btn) {
+    if (!("speechSynthesis" in window)) { toast("這個瀏覽器不支援語音"); return; }
+    speechSynthesis.cancel();
+    if (speakingBtn) speakingBtn.classList.remove("speaking");
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ja-JP";
+    if (jaVoice) u.voice = jaVoice;
+    u.rate = S.prefs.slow ? 0.7 : 1.0;
+    if (btn) {
+      btn.classList.add("speaking"); speakingBtn = btn;
+      u.onend = u.onerror = () => btn.classList.remove("speaking");
+    }
+    speechSynthesis.speak(u);
+    if (!jaVoice && !speak._warned) {
+      speak._warned = true;
+      setTimeout(() => { if (!jaVoice) toast("找不到日文語音，請在手機的文字轉語音設定加裝日文"); }, 800);
+    }
+  }
+  // 語音一律唸假名讀音，地名才不會被唸錯
+  function playBtn(text, label) {
+    return `<button class="play" data-say="${esc(reading(text))}" aria-label="${esc(label || "播放")}">▶</button>`;
+  }
+
+  /* ---------- data ---------- */
+  async function getJSON(url) {
+    const r = await fetch(url, { cache: "no-cache" });
+    if (!r.ok) throw new Error(url + " " + r.status);
+    return r.json();
+  }
+  async function loadIndex() {
+    if (!INDEX) {
+      INDEX = await getJSON("data/lessons/index.json");
+      INDEX.lessons.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    }
+    return INDEX;
+  }
+  async function loadLesson(id) {
+    if (LESSONS[id]) return LESSONS[id];
+    await loadIndex();
+    const meta = INDEX.lessons.find(l => l.id === id);
+    if (!meta) throw new Error("找不到這一課");
+    LESSONS[id] = await getJSON(meta.file);
+    return LESSONS[id];
+  }
+  async function loadAll() {
+    await loadIndex();
+    if (!ALL_LOADED) {
+      await Promise.all(INDEX.lessons.map(l => loadLesson(l.id).catch(() => null)));
+      ALL_LOADED = true;
+    }
+    return INDEX.lessons.map(l => LESSONS[l.id]).filter(Boolean);
+  }
+  // 把所有課的單字合併成一張表；同一個字（寫法＋讀音）只留一筆，記下出現在哪幾課
+  function buildVocab(lessons) {
+    const map = new Map();
+    lessons.forEach(L => {
+      (L.vocab || []).forEach(v => {
+        const key = plain(v.ja) + "|" + (v.kana || "");
+        if (!map.has(key)) {
+          map.set(key, Object.assign({}, v, { key, lessons: [L.id], topics: [L.topic], date: L.date }));
+        } else {
+          const w = map.get(key);
+          if (!w.lessons.includes(L.id)) w.lessons.push(L.id);
+          if (!w.topics.includes(L.topic)) w.topics.push(L.topic);
+        }
+      });
+    });
+    return Array.from(map.values()).sort((a, b) => (a.date < b.date ? 1 : -1));
+  }
+  function filterVocab(words, f) {
+    const q = (f.q || "").trim().toLowerCase();
+    return words.filter(w =>
+      (!f.tag || w.tag === f.tag) &&
+      (!f.topic || w.topics.includes(f.topic)) &&
+      (!f.lesson || w.lessons.includes(f.lesson)) &&
+      (!f.weak || weakness(w) > 1.2) &&
+      (!q || [plain(w.ja), w.kana, w.zh].join(" ").toLowerCase().includes(q))
+    );
+  }
+
+  /* ---------- memory / weighting ---------- */
+  function stat(w) { return S.words[w.key] || { r: 0, x: 0, last: 0 }; }
+  function weakness(w) {
+    const s = stat(w);
+    if (!s.r && !s.x) return 1.5;                 // 還沒練過
+    return Math.max(0.25, 1 + s.x * 1.5 - s.r * 0.6);
+  }
+  function record(w, ok) {
+    const s = stat(w);
+    if (ok) s.r++; else s.x++;
+    s.last = Date.now();
+    S.words[w.key] = s; save();
+  }
+  function pickWeighted(words, n) {
+    const pool = words.slice(), out = [];
+    while (out.length < n && pool.length) {
+      const total = pool.reduce((t, w) => t + weakness(w), 0);
+      let r = Math.random() * total, i = 0;
+      for (; i < pool.length; i++) { r -= weakness(pool[i]); if (r <= 0) break; }
+      out.push(pool.splice(Math.min(i, pool.length - 1), 1)[0]);
+    }
+    return out;
+  }
+
+  /* ---------- shared UI ---------- */
+  function prefsBar() {
+    return `<div class="toolbar">
+      <button class="chip ${S.prefs.furi ? "on" : ""}" data-pref="furi">振假名</button>
+      <button class="chip ${S.prefs.slow ? "on" : ""}" data-pref="slow">慢速語音</button>
+      <button class="chip ${document.body.classList.contains("hide-zh") ? "on" : ""}" data-pref="hidezh">遮中文</button>
+    </div>`;
+  }
+  function voiceTip() {
+    if (S.prefs.voiceTip) return "";
+    return `<div class="warn" id="voiceTip">語音是手機或瀏覽器內建的日文合成語音，不是真人錄音。念法清楚，但語氣比較平。點 ▶ 播放，開「慢速語音」可以放慢。
+      <button class="btn small" data-act="dismissTip" style="margin-left:6px">知道了</button></div>`;
+  }
+  function applyPrefs() { document.body.classList.toggle("no-furi", !S.prefs.furi); }
+  function setTab(name) {
+    document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === name));
+  }
+
+  /* ---------- lesson view ---------- */
+  function lessonHTML(L) {
+    const p = L.place || {};
+    let h = `<div class="meta"><span class="chip">${esc(TOPICS[L.topic] || L.topic)}</span><span class="chip">${esc(fmtDate(L.date))}</span>${p.area ? `<span class="chip">${esc(p.area)}</span>` : ""}</div>
+      <h1>${esc(L.title)}</h1>${L.subtitle ? `<p class="sub">${esc(L.subtitle)}</p>` : ""}
+      ${prefsBar()}${voiceTip()}`;
+
+    if (p.name) {
+      h += `<section class="card"><div class="row"><div class="body">
+        <h2 class="jp">${furi(p.name)}</h2>${p.zh ? `<p class="sub">${esc(p.zh)}</p>` : ""}</div>${playBtn(p.name, "播放店名")}</div>`;
+      if (L.intro && L.intro.length) {
+        h += `<div class="intro">` + L.intro.map(s => `<div class="row"><div class="body"><p>${furi(s.ja)}</p><div class="zh">${esc(s.zh)}</div></div>${playBtn(s.ja)}</div>`).join("") + `</div>`;
+      }
+      if (p.facts && p.facts.length) {
+        h += `<h3>實用資訊</h3><ul class="facts">` + p.facts.map(f => `<li>${esc(f.zh)} <span class="checked">（${esc(f.checked ? "查於 " + fmtDate(f.checked) : "")}${f.sourceNote ? "，" + esc(f.sourceNote) : ""}）</span></li>`).join("") + `</ul>`;
+      }
+      if (p.caution) h += `<p class="warn">${esc(p.caution)}</p>`;
+      h += `</section>`;
+    }
+
+    if (L.menu && L.menu.items && L.menu.items.length) {
+      h += `<section class="card"><h2>${esc(L.menu.title || "菜單")}</h2>${L.menu.note ? `<p class="sub">${esc(L.menu.note)}</p>` : ""}
+        <table class="menu">` + L.menu.items.map(it => `<tr><td style="width:40px">${playBtn(it.ja)}</td><td><div class="ja">${furi(it.ja)}</div><div class="zh">${esc(it.zh)}</div></td><td class="price">${esc(it.price || "")}</td></tr>`).join("") + `</table></section>`;
+    }
+
+    (L.dialogues || []).forEach((d, di) => {
+      h += `<section class="card"><div class="row"><div class="body"><h2>${esc(d.title)}</h2>${d.scene ? `<p class="sub">${esc(d.scene)}</p>` : ""}</div>
+        <button class="btn small" data-act="playAll" data-d="${di}">▶ 全部播放</button></div>` +
+        d.lines.map(ln => `<div class="line ${ln.who === "me" ? "me" : ""}"><div class="who">${ln.who === "me" ? "你" : esc(d.staff || "店員")}</div>
+          <div class="bubble"><div class="ja">${furi(ln.ja)}</div><div class="zh">${esc(ln.zh)}</div>${ln.note ? `<div class="note">💡 ${esc(ln.note)}</div>` : ""}</div>${playBtn(ln.ja)}</div>`).join("") +
+        `</section>`;
+    });
+
+    if (L.phrases && L.phrases.length) {
+      h += `<section class="card"><h2>現在日本人真的會這樣說</h2>` + L.phrases.map(ph => `<div class="vocab-item"><div class="body" style="flex:1"><div class="jp" style="font-size:17px">${furi(ph.ja)}</div><div class="zh">${esc(ph.zh)}</div>${ph.note ? `<div class="hint">${esc(ph.note)}</div>` : ""}</div>${playBtn(ph.ja)}</div>`).join("") + `</section>`;
+    }
+
+    if (L.places && L.places.length) {
+      h += `<section class="card"><h2>今日地名</h2>` + L.places.map(pl => `<div class="place row"><div class="body">
+        <span class="ja">${esc(pl.ja)}</span> <span class="kana">${esc(pl.kana)}</span>
+        <div class="zh">${esc(pl.zh || "")}</div><div class="tip">${esc(pl.tip || "")}</div></div>${playBtn(pl.kana, "播放地名")}</div>`).join("") + `</section>`;
+    }
+
+    if (L.vocab && L.vocab.length) {
+      h += `<section class="card"><div class="row"><div class="body"><h2>本課單字（${L.vocab.length}）</h2></div>
+        <a class="btn small" href="#/practice?lesson=${encodeURIComponent(L.id)}">練習這課</a></div>` +
+        L.vocab.map(vocabRow).join("") + `</section>`;
+    }
+
+    if (L.practice && L.practice.length) {
+      h += `<section class="card"><h2>小測驗</h2>` + L.practice.map((q, qi) => `<div class="quiz-q" data-q="${qi}"><div class="q">${qi + 1}. ${furi(q.q)}</div>
+        <div class="choices">` + q.choices.map((c, ci) => `<button class="choice" data-qi="${qi}" data-ci="${ci}">${furi(c)}</button>`).join("") +
+        `</div><div class="explain" hidden></div></div>`).join("") + `</section>`;
+    }
+
+    if (L.sources && L.sources.length) {
+      h += `<section class="card"><details><summary>資料來源</summary><ul class="sources">` +
+        L.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>${s.checked ? ` <span class="checked">查於 ${esc(fmtDate(s.checked))}</span>` : ""}</li>`).join("") +
+        `</ul></details><p class="hint">店家資訊、價格和營業時間會變動，出發前請再確認一次。</p></section>`;
+    }
+    return h;
+  }
+  function vocabRow(w) {
+    const t = w.tag || "word";
+    return `<div class="vocab-item"><div style="flex:1;min-width:0">
+      <span class="ja">${esc(plain(w.ja))}</span><span class="kana">${esc(w.kana || "")}</span><span class="tag ${esc(t)}">${esc(TAGS[t] || t)}</span>
+      <div class="zh">${esc(w.zh)}</div>${w.ex ? `<div class="ex">${furi(w.ex)}</div>` : ""}${w.exZh ? `<div class="hint zh">${esc(w.exZh)}</div>` : ""}</div>
+      ${playBtn(w.kana || w.ja)}</div>`;
+  }
+
+  async function viewToday() {
+    setTab("today");
+    const idx = await loadIndex();
+    if (!idx.lessons.length) { $app.innerHTML = `<p class="empty">還沒有課程。</p>`; return; }
+    await viewLesson(idx.lessons[0].id, true);
+  }
+  async function viewLesson(id, isToday) {
+    setTab(isToday ? "today" : "lessons");
+    const L = await loadLesson(id);
+    S.seen[id] = true; save();
+    const idx = await loadIndex();
+    const i = idx.lessons.findIndex(l => l.id === id);
+    const older = idx.lessons[i + 1], newer = idx.lessons[i - 1];
+    $app.innerHTML = lessonHTML(L) + `<div class="toolbar" style="justify-content:space-between">
+      ${older ? `<a class="btn" href="#/lesson/${encodeURIComponent(older.id)}">← 前一課</a>` : "<span></span>"}
+      ${newer ? `<a class="btn" href="#/lesson/${encodeURIComponent(newer.id)}">下一課 →</a>` : ""}</div>`;
+    $app._lesson = L;
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- lessons list ---------- */
+  async function viewLessons() {
+    setTab("lessons");
+    const idx = await loadIndex();
+    const f = S.filter.lessonTopic || "";
+    const list = idx.lessons.filter(l => !f || l.topic === f);
+    const topics = Array.from(new Set(idx.lessons.map(l => l.topic)));
+    $app.innerHTML = `<h1>回顧</h1><p class="sub">共 ${idx.lessons.length} 課，新的在上面。</p>
+      <div class="chips"><button class="chip ${!f ? "on" : ""}" data-ltopic="">全部</button>${topics.map(t => `<button class="chip ${f === t ? "on" : ""}" data-ltopic="${esc(t)}">${esc(TOPICS[t] || t)}</button>`).join("")}</div>` +
+      (list.length ? list.map(l => `<a class="card lesson-link" href="#/lesson/${encodeURIComponent(l.id)}">
+        <div class="date">${esc(fmtDate(l.date))}・${esc(TOPICS[l.topic] || l.topic)}${S.seen[l.id] ? "" : " ・<b style='color:var(--red)'>未讀</b>"}</div>
+        <div class="t">${esc(l.title)}</div>${l.place ? `<div class="sub jp">${esc(plain(l.place))}</div>` : ""}</a>`).join("") : `<p class="empty">這個主題還沒有課。</p>`);
+  }
+
+  /* ---------- vocab list ---------- */
+  function filterBar(words, f, lessons) {
+    const topics = Array.from(new Set(lessons.map(l => l.topic)));
+    return `<input class="search" type="search" placeholder="搜尋日文、假名或中文" value="${esc(f.q || "")}" data-f="q">
+      <div class="chips" style="margin-top:8px"><button class="chip ${!f.tag ? "on" : ""}" data-ftag="">全部</button>
+        ${Object.keys(TAGS).map(t => `<button class="chip ${f.tag === t ? "on" : ""}" data-ftag="${t}">${TAGS[t]}</button>`).join("")}
+        <button class="chip ${f.weak ? "on" : ""}" data-fweak="1">常錯的</button></div>
+      <div class="toolbar">
+        <select data-f="topic"><option value="">所有主題</option>${topics.map(t => `<option value="${esc(t)}" ${f.topic === t ? "selected" : ""}>${esc(TOPICS[t] || t)}</option>`).join("")}</select>
+        <select data-f="lesson"><option value="">所有課</option>${lessons.map(l => `<option value="${esc(l.id)}" ${f.lesson === l.id ? "selected" : ""}>${esc(fmtDate(l.date))} ${esc(l.title)}</option>`).join("")}</select>
+      </div>`;
+  }
+  async function viewVocab() {
+    setTab("vocab");
+    const lessons = await loadAll();
+    const words = buildVocab(lessons);
+    const f = S.filter.vocab || (S.filter.vocab = {});
+    const list = filterVocab(words, f);
+    $app.innerHTML = `<h1>單字表</h1><p class="sub">所有課的單字、菜單、句子和地名都在這裡，共 ${words.length} 筆。</p>
+      ${filterBar(words, f, lessons)}
+      <div class="toolbar"><a class="btn primary" href="#/practice?from=vocab">用這些字練習（${list.length}）</a>
+        <button class="btn" data-act="csv">匯出 CSV</button><button class="btn" data-act="copyQuizlet">複製給 Quizlet</button></div>
+      ${prefsBar()}
+      <section class="card">${list.length ? list.map(vocabRow).join("") : `<p class="empty">沒有符合的字。</p>`}</section>`;
+    $app._words = list;
+  }
+
+  /* ---------- export ---------- */
+  function csvCell(s) { s = String(s == null ? "" : s); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }
+  function exportCSV(list) {
+    const rows = [["term", "definition", "reading", "tag", "example", "lessons"]].concat(
+      list.map(w => [plain(w.ja), `${w.kana ? w.kana + "｜" : ""}${w.zh}`, w.kana || "", TAGS[w.tag] || w.tag || "", plain(w.ex || ""), w.lessons.join(" ")]));
+    const csv = "\ufeff" + rows.map(r => r.map(csvCell).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "jp-vocab.csv"; document.body.appendChild(a); a.click(); a.remove();
+    toast(`已匯出 ${list.length} 筆`);
+  }
+  async function copyQuizlet(list) {
+    const txt = list.map(w => `${plain(w.ja)}\t${w.kana ? w.kana + "｜" : ""}${w.zh}`).join("\n");
+    try { await navigator.clipboard.writeText(txt); toast(`已複製 ${list.length} 筆，到 Quizlet「匯入」貼上`); }
+    catch (e) { toast("無法複製，請改用匯出 CSV"); }
+  }
+
+  /* ---------- practice ---------- */
+  let P = null; // current session
+  const MODES = {
+    flash: { name: "翻卡", desc: "看日文想意思，點一下翻面" },
+    ja2zh: { name: "選中文", desc: "看日文選正確意思" },
+    zh2ja: { name: "選日文", desc: "看中文選正確日文" },
+    listen: { name: "聽音選字", desc: "聽發音選出日文" }
+  };
+  async function viewPractice(params) {
+    setTab("practice");
+    const lessons = await loadAll();
+    const words = buildVocab(lessons);
+    let f;
+    if (params.get("lesson")) f = { lesson: params.get("lesson") };
+    else if (params.get("from") === "vocab") f = Object.assign({}, S.filter.vocab || {});
+    else f = S.filter.practice || {};
+    S.filter.practice = f; save();
+    const pool = filterVocab(words, f);
+    $app.innerHTML = `<h1>練習</h1><p class="sub">答錯的字之後會比較常出現。進度只存在這支手機的瀏覽器裡。</p>
+      ${filterBar(words, f, lessons).replace(/data-f=/g, "data-pf=").replace(/data-ftag=/g, "data-pftag=").replace(/data-fweak=/g, "data-pfweak=")}
+      <p class="sub">目前範圍：${pool.length} 個字</p>
+      <div class="toolbar"><select id="pcount"><option value="10">每回 10 題</option><option value="20">每回 20 題</option><option value="0">全部</option></select></div>
+      <div class="mode-grid">${Object.keys(MODES).map(m => `<button data-mode="${m}" ${pool.length < (m === "flash" ? 1 : 2) ? "disabled" : ""}><b>${MODES[m].name}</b><span>${MODES[m].desc}</span></button>`).join("")}</div>
+      ${voiceTip()}`;
+    $app._pool = pool; $app._all = words;
+  }
+  function startSession(mode) {
+    const pool = $app._pool, all = $app._all;
+    const n = Number(document.getElementById("pcount").value) || pool.length;
+    P = { mode, queue: pickWeighted(pool, Math.min(n, pool.length)), done: 0, right: 0, missed: [], pool, all };
+    P.total = P.queue.length;
+    renderCard();
+  }
+  function distractors(w, field) {
+    const same = P.pool.filter(x => x.key !== w.key && x.tag === w.tag && x[field] !== w[field]);
+    const other = P.all.filter(x => x.key !== w.key && x[field] !== w[field] && !same.includes(x));
+    const picks = shuffle(same).slice(0, 3);
+    return picks.concat(shuffle(other).slice(0, 3 - picks.length));
+  }
+  function renderCard() {
+    if (!P.queue.length) return renderResult();
+    const w = P.queue[0];
+    const head = `<div class="toolbar" style="justify-content:space-between"><span class="hint">${MODES[P.mode].name}・第 ${P.done + 1} 題 / ${P.total}</span>
+      <button class="btn small" data-act="quit">結束</button></div>
+      <div class="progress"><div style="width:${Math.round(P.done / Math.max(P.total, 1) * 100)}%"></div></div>`;
+    if (P.mode === "flash") {
+      $app.innerHTML = head + `<section class="card flash" data-act="flip" id="flash">
+        <div class="big">${esc(plain(w.ja))}</div><div class="kana" hidden>${esc(w.kana || "")}</div>
+        <div class="ans" hidden>${esc(w.zh)}</div>${w.ex ? `<div class="ex" hidden>${furi(w.ex)}</div>` : ""}
+        <p class="hint" id="fliphint">點卡片翻面</p></section>
+        <div class="toolbar" style="justify-content:center">${playBtn(w.kana || w.ja)}</div>
+        <div class="toolbar" id="grade" style="justify-content:center" hidden>
+          <button class="btn" data-grade="0" style="color:var(--red)">還不熟</button>
+          <button class="btn primary" data-grade="1">記得了</button></div>`;
+      return;
+    }
+    let prompt, field, cls = "";
+    if (P.mode === "ja2zh") { prompt = `<div class="big">${esc(plain(w.ja))}</div><div class="kana">${esc(w.kana || "")}</div>`; field = "zh"; }
+    else if (P.mode === "zh2ja") { prompt = `<div class="big" style="font-family:var(--tc);font-size:26px">${esc(w.zh)}</div>`; field = "ja"; cls = "jpc"; }
+    else { prompt = `<button class="play" style="width:72px;height:72px;font-size:26px" data-say="${esc(reading(w.kana || w.ja))}">▶</button><p class="hint">點 ▶ 再聽一次</p>`; field = "ja"; cls = "jpc"; }
+    const opts = shuffle([w].concat(distractors(w, field)));
+    $app.innerHTML = head + `<section class="card flash" style="cursor:default">${prompt}</section>
+      <div class="choices">${opts.map(o => `<button class="choice ${cls}" data-pick="${esc(o.key)}">${esc(field === "zh" ? o.zh : plain(o.ja))}${P.mode === "listen" ? "" : ""}</button>`).join("")}</div>`;
+    if (P.mode === "listen") setTimeout(() => speak(reading(w.kana || w.ja), $app.querySelector(".flash .play")), 250);
+  }
+  function answer(ok) {
+    const w = P.queue.shift();
+    record(w, ok);
+    if (ok) { P.right++; P.done++; }
+    else {
+      if (!P.missed.includes(w)) P.missed.push(w);
+      // 答錯的字隔幾題再考一次，同一個字一回最多重考 2 次
+      w._miss = (w._miss || 0) + 1;
+      if (w._miss <= 2) { P.queue.splice(Math.min(3, P.queue.length), 0, w); P.total++; }
+      P.done++;
+    }
+    renderCard();
+  }
+  function renderResult() {
+    P.pool.forEach(w => delete w._miss);
+    const pct = Math.round(P.right / Math.max(P.done, 1) * 100);
+    $app.innerHTML = `<h1>這回練完了</h1><section class="card"><div class="result-big">${pct}%</div>
+      <p class="sub" style="text-align:center">答對 ${P.right} / ${P.done}</p></section>
+      ${P.missed.length ? `<section class="card"><h2>這回答錯的字</h2>${P.missed.map(vocabRow).join("")}</section>` : ""}
+      <div class="toolbar"><button class="btn primary" data-mode="${P.mode}">再來一回</button><a class="btn" href="#/practice">換模式</a></div>`;
+    // 讓「再來一回」用同一個範圍
+    $app._pool = P.pool; $app._all = P.all;
+    $app.insertAdjacentHTML("beforeend", `<select id="pcount" hidden><option value="${P.total > 10 ? 20 : 10}"></option></select>`);
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener("click", e => {
+    const t = e.target.closest("button, [data-act]");
+    if (!t) {
+      const zh = e.target.closest(".zh");
+      if (zh && document.body.classList.contains("hide-zh")) zh.classList.toggle("peek");
+      return;
+    }
+    if (t.dataset.say) { speak(t.dataset.say, t); return; }
+    if (t.dataset.pref) {
+      if (t.dataset.pref === "hidezh") document.body.classList.toggle("hide-zh");
+      else { S.prefs[t.dataset.pref] = !S.prefs[t.dataset.pref]; save(); applyPrefs(); }
+      t.classList.toggle("on");
+      return;
+    }
+    const act = t.dataset.act;
+    if (act === "dismissTip") { S.prefs.voiceTip = true; save(); const v = document.getElementById("voiceTip"); if (v) v.remove(); return; }
+    if (act === "playAll") {
+      const d = $app._lesson.dialogues[Number(t.dataset.d)];
+      speechSynthesis.cancel();
+      d.lines.forEach(ln => {
+        const u = new SpeechSynthesisUtterance(reading(ln.ja));
+        u.lang = "ja-JP"; if (jaVoice) u.voice = jaVoice; u.rate = S.prefs.slow ? 0.7 : 1.0;
+        speechSynthesis.speak(u);
+      });
+      return;
+    }
+    if (act === "csv") { exportCSV($app._words || []); return; }
+    if (act === "copyQuizlet") { copyQuizlet($app._words || []); return; }
+    if (act === "quit") { P = null; route(); return; }
+    if (act === "flip") {
+      const c = document.getElementById("flash");
+      c.querySelectorAll("[hidden]").forEach(x => x.hidden = false);
+      document.getElementById("fliphint").hidden = true;
+      document.getElementById("grade").hidden = false;
+      return;
+    }
+    if (t.dataset.grade != null) { answer(t.dataset.grade === "1"); return; }
+    if (t.dataset.mode) { startSession(t.dataset.mode); return; }
+    if (t.dataset.pick != null) {
+      if (t.disabled) return;
+      const w = P.queue[0], ok = t.dataset.pick === w.key;
+      $app.querySelectorAll(".choice").forEach(b => {
+        b.disabled = true;
+        if (b.dataset.pick === w.key) b.classList.add("right");
+      });
+      if (!ok) t.classList.add("wrong");
+      if (P.mode !== "listen") speak(reading(w.kana || w.ja));
+      setTimeout(() => answer(ok), ok ? 700 : 1600);
+      return;
+    }
+    if (t.dataset.qi != null) {
+      const L = $app._lesson, q = L.practice[Number(t.dataset.qi)], ci = Number(t.dataset.ci);
+      const box = t.closest(".quiz-q");
+      box.querySelectorAll(".choice").forEach((b, i) => { b.disabled = true; if (i === q.answer) b.classList.add("right"); });
+      if (ci !== q.answer) t.classList.add("wrong");
+      const ex = box.querySelector(".explain"); ex.hidden = false; ex.innerHTML = furi(q.explain || "");
+      return;
+    }
+    if (t.dataset.ltopic != null) { S.filter.lessonTopic = t.dataset.ltopic; save(); viewLessons(); return; }
+    // 單字表／練習的篩選
+    const isP = t.dataset.pftag != null || t.dataset.pfweak != null;
+    const fk = isP ? "practice" : "vocab";
+    if (t.dataset.ftag != null || t.dataset.pftag != null) {
+      const f = S.filter[fk] || (S.filter[fk] = {});
+      f.tag = isP ? t.dataset.pftag : t.dataset.ftag; save(); rerender(fk); return;
+    }
+    if (t.dataset.fweak != null || t.dataset.pfweak != null) {
+      const f = S.filter[fk] || (S.filter[fk] = {});
+      f.weak = !f.weak; save(); rerender(fk); return;
+    }
+  });
+  function rerender(fk) { if (fk === "vocab") viewVocab(); else viewPractice(new URLSearchParams()); }
+  document.addEventListener("change", e => {
+    const t = e.target;
+    const k = t.dataset.f || t.dataset.pf;
+    if (!k || k === "q") return;
+    const fk = t.dataset.pf ? "practice" : "vocab";
+    const f = S.filter[fk] || (S.filter[fk] = {});
+    f[k] = t.value; save(); rerender(fk);
+  });
+  let qTimer = null;
+  document.addEventListener("input", e => {
+    const t = e.target;
+    const k = t.dataset.f || t.dataset.pf;
+    if (k !== "q") return;
+    const fk = t.dataset.pf ? "practice" : "vocab";
+    clearTimeout(qTimer);
+    qTimer = setTimeout(async () => {
+      const f = S.filter[fk] || (S.filter[fk] = {});
+      f.q = t.value; save();
+      const pos = t.selectionStart;
+      await (fk === "vocab" ? viewVocab() : viewPractice(new URLSearchParams()));
+      const n = $app.querySelector(fk === "vocab" ? "[data-f=q]" : "[data-pf=q]");
+      if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (err) { /* */ } }
+    }, 300);
+  });
+
+  /* ---------- router ---------- */
+  async function route() {
+    applyPrefs();
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    const hash = location.hash.replace(/^#\/?/, "");
+    const [path, qs] = hash.split("?");
+    const parts = path.split("/").map(decodeURIComponent);
+    const params = new URLSearchParams(qs || "");
+    try {
+      if (!parts[0]) await viewToday();
+      else if (parts[0] === "lessons") await viewLessons();
+      else if (parts[0] === "lesson" && parts[1]) await viewLesson(parts[1]);
+      else if (parts[0] === "vocab") await viewVocab();
+      else if (parts[0] === "practice") await viewPractice(params);
+      else await viewToday();
+    } catch (err) {
+      $app.innerHTML = `<p class="empty">載入失敗：${esc(err.message)}<br>如果是直接點開檔案，請改用網址開啟。</p>`;
+    }
+  }
+  window.addEventListener("hashchange", route);
+  route();
+})();
