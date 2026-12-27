@@ -323,7 +323,7 @@
 
     // 標題：直接放在背景上（日期＋主題＋吉祥物探頭），今日頁和回顧進來的課都一樣
     const d = isToday ? new Date() : dateOf(L.date), mk = mascotFor(d);
-    const dateLine = d ? `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + "年" : ""}${d.getMonth() + 1}月${d.getDate()}日（${"日月火水木金土"[d.getDay()]}）` : esc(L.date || "");
+    const dateLine = d ? `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + "年" : ""}${d.getMonth() + 1}月${d.getDate()}日` : esc(L.date || "");
     let hero = `<section class="today-head"><div class="head-main"><div class="head-text">
         <p class="today-date">${dateLine}<span class="dot" aria-hidden="true">·</span><span class="topic">${icon(TOPIC_ICONS[L.topic] || "explore", "sm")}${esc(TOPICS[L.topic] || L.topic)}</span>${L.area ? `<span class="dot" aria-hidden="true">·</span><span class="area">${esc(L.area)}</span>` : ""}</p>
         <h1>${esc(L.title)}</h1>${L.subtitle ? `<p class="sub">${esc(L.subtitle)}</p>` : ""}</div>
