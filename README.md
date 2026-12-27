@@ -26,7 +26,7 @@ python3 -m http.server
 { "id": "2026-12-28", "date": "2026-12-28", "topic": "hotel", "title": "…", "place": "店名或地點（純文字）", "file": "data/lessons/2026-12-28.json" }
 ```
 
-單字表會自動從所有課組出來，不用另外改。commit 前跑 `python3 tools/validate.py` 檢查格式。
+單字表會自動從所有課組出來，不用另外改。改了 `css/style.css` 或 `js/app.js` 的話，要把 `index.html` 裡的 `?v=` 版本號改掉，不然瀏覽器可能還在用舊檔（只新增課程不用改）。commit 前跑 `python3 tools/validate.py` 檢查格式。
 
 主題（`topic`）輪流排：`restaurant` 餐廳、`hotel` 飯店、`transit` 交通、`konbini` 便利商店、`sight` 景點、`shopping` 購物、`onsen` 溫泉、`other` 其他。
 
