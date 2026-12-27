@@ -302,11 +302,6 @@
     if (L.intro && L.intro.length) {
       h += `<section class="card"><h2>${icon("auto_stories")}介紹</h2><div class="intro">` + L.intro.map(x => sent(furi(x.ja), x.ja, x.zh)).join("") + `</div></section>`;
     }
-    if (p.facts && p.facts.length) {
-      h += `<section class="card"><details class="acc"><summary><h2>${icon("info")}實用資訊</h2>${icon("expand_more", "chev")}</summary>
-        <ul class="facts">` + p.facts.map(f => `<li>${icon(factIcon(f.zh))}<div><div>${esc(f.zh)}</div><div class="checked">${esc(f.checked ? "查於 " + fmtDate(f.checked) : "")}${f.sourceNote ? "・" + esc(f.sourceNote) : ""}</div></div></li>`).join("") + `</ul>
-        ${p.caution ? `<p class="warn">${icon("warning", "sm")} ${esc(p.caution)}</p>` : ""}</details></section>`;
-    }
     if (L.menu && L.menu.items && L.menu.items.length) {
       h += `<section class="card"><h2>${icon("restaurant_menu")}${esc(L.menu.title || "菜單")}</h2>${L.menu.note ? `<p class="sub">${esc(L.menu.note)}</p>` : ""}
         <div class="menu">` + L.menu.items.map(it => `<div class="menu-row">${pair(furi(it.ja), it.ja, it.zh)}</div>`).join("") + `</div></section>`;
@@ -319,11 +314,19 @@
         <div class="tip">${esc(pl.tip || "")}</div>
         ${mapLink(pl.ja, "", pl.map)}</article>`).join("") + `</div></section>`;
     }
-    if (L.sources && L.sources.length) {
-      h += `<section class="card"><details class="acc"><summary><h2>${icon("link")}資料來源</h2>${icon("expand_more", "chev")}</summary><ul class="sources">` +
-        L.sources.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>${x.checked ? ` <span class="checked">查於 ${esc(fmtDate(x.checked))}</span>` : ""}</li>`).join("") +
-        `</ul><p class="hint">店家資訊和營業時間會變動，出發前請再確認一次。</p></details></section>`;
+    // 實用資訊和資料來源放在最下面的同一張卡片
+    let info = "";
+    if (p.facts && p.facts.length) {
+      info += `<details class="acc"><summary><h2>${icon("info")}實用資訊</h2>${icon("expand_more", "chev")}</summary>
+        <ul class="facts">` + p.facts.map(f => `<li>${icon(factIcon(f.zh))}<div><div>${esc(f.zh)}</div><div class="checked">${esc(f.checked ? "查於 " + fmtDate(f.checked) : "")}${f.sourceNote ? "・" + esc(f.sourceNote) : ""}</div></div></li>`).join("") + `</ul>
+        ${p.caution ? `<p class="warn">${icon("warning", "sm")} ${esc(p.caution)}</p>` : ""}</details>`;
     }
+    if (L.sources && L.sources.length) {
+      info += `<details class="acc"><summary><h2>${icon("link")}資料來源</h2>${icon("expand_more", "chev")}</summary><ul class="sources">` +
+        L.sources.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>${x.checked ? ` <span class="checked">查於 ${esc(fmtDate(x.checked))}</span>` : ""}</li>`).join("") +
+        `</ul><p class="hint">店家資訊和營業時間會變動，出發前請再確認一次。</p></details>`;
+    }
+    if (info) h += `<section class="card info-card">${info}</section>`;
     T.intro = h;
 
     // 對話

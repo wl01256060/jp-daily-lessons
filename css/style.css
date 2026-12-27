@@ -4,8 +4,8 @@
   --bg: #fbf8f2;
   --card: rgba(255, 253, 248, .86);
   --card-solid: #fffdf8;
-  --ink: #2e3a52;
-  --muted: #7b8498;
+  --ink: #1f2a40;
+  --muted: #959db0;
   --line: rgba(46, 58, 82, .08);
   --accent: #5f93d6;
   --accent-grad: linear-gradient(135deg, #9cc3ee 0%, #6f9fde 60%, #5b8bd3 100%);
@@ -42,7 +42,7 @@
     --card: rgba(30, 36, 52, .86);
     --card-solid: #1e2434;
     --ink: #e8ecf4;
-    --muted: #9ba4b8;
+    --muted: #858ea3;
     --line: rgba(255, 255, 255, .08);
     --accent: #8fb8e8;
     --accent-soft: #24324a;
@@ -72,8 +72,8 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; color: var(--ink);
   background:
-    radial-gradient(65% 42% at 10% 0%, #dde9f8 0%, rgba(221, 233, 248, 0) 70%),
-    radial-gradient(55% 40% at 95% 4%, #ece4f8 0%, rgba(236, 228, 248, 0) 70%),
+    radial-gradient(60% 40% at 8% 0%, #ece6f6 0%, rgba(236, 230, 246, 0) 70%),
+    radial-gradient(60% 42% at 95% 4%, #dde9f8 0%, rgba(221, 233, 248, 0) 70%),
     linear-gradient(to bottom, #f1f2f9 0%, var(--bg) 55%);
   background-attachment: fixed;
   font-family: var(--tc); font-size: 16px; line-height: 1.6;
@@ -144,7 +144,7 @@ h2 { font-size: 17px; margin: 0 0 12px; display: flex; align-items: center; gap:
 h2 .msr { color: var(--accent); }
 h1, h2 { letter-spacing: -.01em; }
 h2 .count { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--accent-text); background: var(--accent-soft); padding: 1px 10px; border-radius: 999px; }
-.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.sub { color: var(--muted); font-size: 13.5px; margin: 0; }
 .hint { color: var(--muted); font-size: 13px; }
 .page-head { padding: 8px 2px 4px; }
 .jp { font-family: var(--jp); }
@@ -217,8 +217,8 @@ body.hide-zh .zh.peek { filter: none; }
 
 /* 單字：日文左、中文右；句子（.stack）：日文上、中文下 */
 .pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 4px 14px; align-items: center; }
-.pair > .ja { font-family: var(--jp); font-size: 17px; line-height: 1.9; padding: 2px 8px; margin-left: -8px; }
-.pair > .zh { font-size: 14px; color: var(--muted); line-height: 1.6; }
+.pair > .ja { font-family: var(--jp); font-size: 17px; line-height: 1.9; padding: 2px 8px; margin-left: -8px; color: var(--ink); font-weight: 500; }
+.pair > .zh { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
 .pair > .note, .pair > .hint, .pair > .tip { grid-column: 1 / -1; }
 .pair.stack { grid-template-columns: 1fr; gap: 2px; }
 .pair.stack > .ja { margin-left: -8px; margin-right: -8px; }
@@ -403,10 +403,10 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 .sheet-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
 .sheet-head .mascot { width: 44px; height: auto; }
 .sheet-head h2 { margin: 0; }
-.see-you { display: flex; align-items: center; gap: 12px; margin: 18px 0 0; padding: 12px 16px; border-radius: var(--radius); background: var(--lav); }
+.see-you { display: flex; align-items: center; gap: 12px; margin: 18px 0 0; padding: 12px 16px; border-radius: var(--radius); background: var(--accent-soft); }
 .see-you .mascot { width: 56px; height: auto; flex: none; }
 .see-you b { font-family: var(--jp); font-size: 18px; display: inline-block; padding: 0 6px; margin-left: -6px; }
-.see-you span { display: block; color: var(--lav-text); font-size: 13px; }
+.see-you span { display: block; color: var(--accent-text); font-size: 13px; }
 .done-card { text-align: center; background: linear-gradient(135deg, rgba(255, 245, 210, .9), rgba(229, 239, 251, .9)); }
 .done-row { display: flex; justify-content: center; align-items: flex-end; gap: 6px; margin: 4px 0 8px; }
 .done-row span { display: inline-block; }
@@ -441,8 +441,13 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 .today-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .today-date { margin: 0 0 6px; color: var(--muted); font-size: 14px; }
 .today-head .meta { margin: 0; }
+.today-head .meta .pill { background: none; padding: 0; gap: 4px; }
+.today-head .hero-place .sub, .today-head > .sub { margin-top: 2px; }
 .today-head .peek { width: 86px; flex: none; margin-bottom: -6px; }
 .today-head .peek .mascot { width: 100%; height: auto; display: block; }
 .today-head h1 { font-size: 26px; margin: 8px 0 2px; }
 .today-head .hero-place { border-top-color: var(--line); }
 @media (min-width: 720px) { .today-head .peek { width: 100px; } .today-head h1 { font-size: 28px; } }
+
+/* 最下面的實用資訊＋資料來源 */
+.info-card .acc + .acc { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
