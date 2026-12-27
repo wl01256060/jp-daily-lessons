@@ -32,6 +32,11 @@ for i, meta in enumerate(idx.get("lessons", [])):
     if meta.get("id") in seen:
         err(w, f"id 重複：{meta.get('id')}")
     seen.add(meta.get("id"))
+    area = meta.get("area")
+    if not isinstance(area, str) or not area.strip():
+        err(w, "缺少 area（地區，東京寫到區或車站，例如 新宿；東京以外寫地名，例如 河口湖）")
+    elif area.strip() in ("東京", "東京都"):
+        err(w, "area 不要寫「東京」，請寫到區或車站一級（例如 新宿、淺草、澀谷）")
     if meta.get("topic") not in TOPICS:
         err(w, f"topic 不在清單裡：{meta.get('topic')}")
     if not DATE.match(str(meta.get("date", ""))):
@@ -44,7 +49,7 @@ for i, meta in enumerate(idx.get("lessons", [])):
     except Exception as e:
         err(str(f), f"JSON 解析失敗：{e}"); continue
     lw = meta["file"]
-    for k in ("id", "date", "topic", "title"):
+    for k in ("id", "date", "topic", "area", "title"):
         if L.get(k) != meta.get(k):
             err(lw, f"{k} 跟 index.json 不一致")
     for j, s in enumerate(L.get("intro", [])):

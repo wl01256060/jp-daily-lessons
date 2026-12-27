@@ -270,7 +270,8 @@ body.hide-zh .zh.peek { filter: none; }
 .row-section { margin: 18px 0; }
 .row-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px; }
 .row-head h2 { margin: 0 0 4px; }
-.hscroll { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 6px; padding: 8px 6px 14px; margin: 0 -6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+/* 橫向卷軸延伸到螢幕邊，上下留空間給卡片影子（overflow 會連上下一起裁掉） */
+.hscroll { --hx: var(--edge, 16px); display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--hx); padding: 22px var(--hx) 40px; margin: -14px calc(-1 * var(--hx)) -26px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .hscroll::-webkit-scrollbar { display: none; }
 .place-card { position: relative; flex: none; width: min(78%, 280px); scroll-snap-align: start; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .place-say { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 4px 8px; margin: -4px -8px 0; }
@@ -450,6 +451,7 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 .head-text { flex: 1; min-width: 0; }
 .today-date { margin: 0; color: var(--muted); font-size: 13.5px; display: flex; align-items: center; flex-wrap: wrap; }
 .today-date .dot { margin: 0 6px; }
+.today-date .area { color: var(--muted); }
 .today-date .topic { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); }
 .today-head h1 { font-size: 25px; margin: 6px 0 2px; line-height: 1.35; }
 /* 吉祥物從畫面右邊探出頭（手機貼齊螢幕右緣，電腦貼齊視窗右緣） */
@@ -488,6 +490,9 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 .pick { position: relative; display: flex; align-items: center; min-width: 0; border-radius: 999px; background: var(--card-solid); border: var(--glass-border); box-shadow: 0 2px 8px rgba(80, 80, 140, .06); color: var(--muted); }
 .pick-lesson { flex: 1.7 1 0; }
 .pick-type { flex: 1 1 0; }
+.pick-area { flex: 1 1 0; }
+.filter-row:has(.pick-area) .pick-lesson { flex: 1.4 1 0; }
+.lesson-link .date .dot { margin: 0 4px; }
 .pick select { width: 100%; min-width: 0; appearance: none; -webkit-appearance: none; border: 0; border-radius: 999px; box-shadow: none; background: transparent; margin: 0; padding: 9px 30px 9px 36px; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; outline: none; }
 .pick select:focus, .pick select:focus-visible { outline: none; box-shadow: none; }
 .pick .pick-ico { position: absolute; left: 12px; pointer-events: none; }
@@ -500,4 +505,7 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 .place-card .place-say { padding-right: 30px; }
 .map-pill { -webkit-tap-highlight-color: transparent; }
 .map-pill:focus, .map-pill:focus-visible { outline: none; }
-.hscroll::after { content: ""; flex: 0 0 1px; }
+.hscroll::after { content: ""; flex: 0 0 calc(var(--hx) - 12px); }
+@media (min-width: 760px) {
+  .hscroll { --hx: 32px; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 calc(100% - 32px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 calc(100% - 32px), transparent 100%); }
+}

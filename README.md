@@ -23,10 +23,12 @@ python3 -m http.server
 2. 在 `data/lessons/index.json` 的 `lessons` 陣列加一筆：
 
 ```json
-{ "id": "2026-12-28", "date": "2026-12-28", "topic": "hotel", "title": "…", "place": "店名或地點（純文字）", "file": "data/lessons/2026-12-28.json" }
+{ "id": "2026-12-28", "date": "2026-12-28", "topic": "hotel", "area": "新宿", "title": "…", "place": "店名或地點（純文字）", "file": "data/lessons/2026-12-28.json" }
 ```
 
 單字表會自動從所有課組出來，不用另外改。改了 `css/style.css` 或 `js/app.js` 的話，要把 `index.html` 裡的 `?v=` 版本號改掉，不然瀏覽器可能還在用舊檔（只新增課程不用改）。commit 前跑 `python3 tools/validate.py` 檢查格式。
+
+地區（`area`）顯示在日期那一行（例如「12月27日（日）· 餐廳 · 河口湖」），回顧頁和單字表有兩個以上地區時會多一個地區篩選。東京的課寫到區或車站一級（新宿、淺草、澀谷），不要寫「東京」；東京以外直接寫地名（河口湖）。同一個地方每次都用同一個寫法，篩選才會歸在一起。index.json 和課程檔都要有，而且要一樣。
 
 主題（`topic`）輪流排：`restaurant` 餐廳、`hotel` 飯店、`transit` 交通、`konbini` 便利商店、`sight` 景點、`shopping` 購物、`onsen` 溫泉、`other` 其他。
 
@@ -39,6 +41,7 @@ python3 -m http.server
   "id": "2026-12-27",            // 跟檔名、index.json 一樣
   "date": "2026-12-27",
   "topic": "restaurant",
+  "area": "河口湖",               // 地區：東京寫到區或車站（新宿），東京以外寫地名
   "title": "中文標題",
   "subtitle": "一句話說這課練什麼（可省略）",
   "place": {                      // 這課的真實店家／飯店／景點（可省略）

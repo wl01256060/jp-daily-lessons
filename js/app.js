@@ -159,11 +159,12 @@
       (L.vocab || []).forEach(v => {
         const key = plain(v.ja) + "|" + (v.kana || "");
         if (!map.has(key)) {
-          map.set(key, Object.assign({}, v, { key, lessons: [L.id], topics: [L.topic], date: L.date }));
+          map.set(key, Object.assign({}, v, { key, lessons: [L.id], topics: [L.topic], areas: L.area ? [L.area] : [], date: L.date }));
         } else {
           const w = map.get(key);
           if (!w.lessons.includes(L.id)) w.lessons.push(L.id);
           if (!w.topics.includes(L.topic)) w.topics.push(L.topic);
+          if (L.area && !w.areas.includes(L.area)) w.areas.push(L.area);
         }
       });
     });
@@ -175,6 +176,7 @@
       (!f.tag || w.tag === f.tag) &&
       (!f.topic || w.topics.includes(f.topic)) &&
       (!f.lesson || w.lessons.includes(f.lesson)) &&
+      (!f.area || w.areas.includes(f.area)) &&
       (!f.weak || weakness(w) > 1.2) &&
       (!q || [plain(w.ja), w.kana, w.zh].join(" ").toLowerCase().includes(q))
     );
@@ -323,7 +325,7 @@
     const d = isToday ? new Date() : dateOf(L.date), mk = mascotFor(d);
     const dateLine = d ? `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + "年" : ""}${d.getMonth() + 1}月${d.getDate()}日（${"日月火水木金土"[d.getDay()]}）` : esc(L.date || "");
     let hero = `<section class="today-head"><div class="head-main"><div class="head-text">
-        <p class="today-date">${dateLine}<span class="dot" aria-hidden="true">·</span><span class="topic">${icon(TOPIC_ICONS[L.topic] || "explore", "sm")}${esc(TOPICS[L.topic] || L.topic)}</span></p>
+        <p class="today-date">${dateLine}<span class="dot" aria-hidden="true">·</span><span class="topic">${icon(TOPIC_ICONS[L.topic] || "explore", "sm")}${esc(TOPICS[L.topic] || L.topic)}</span>${L.area ? `<span class="dot" aria-hidden="true">·</span><span class="area">${esc(L.area)}</span>` : ""}</p>
         <h1>${esc(L.title)}</h1>${L.subtitle ? `<p class="sub">${esc(L.subtitle)}</p>` : ""}</div>
         <div class="peek"><img class="mascot wave ${mk}" src="img/mascots/wave-${mk}.webp" alt="${esc(MASCOTS[mk].name)}在揮手" draggable="false"></div></div>`;
     if (p.name) {
@@ -436,28 +438,41 @@
   }
 
   /* ---------- lessons list ---------- */
+  // 課裡出現過的地區，照第一次出現的順序（新的課在前）
+  function areasOf(lessons) {
+    const out = [];
+    lessons.slice().sort((x, y) => String(y.date).localeCompare(String(x.date))).forEach(l => { if (l.area && !out.includes(l.area)) out.push(l.area); });
+    return out;
+  }
   async function viewLessons() {
     setTab("lessons");
     const idx = await loadIndex();
     const f = S.filter.lessonTopic || "";
-    const list = idx.lessons.filter(l => !f || l.topic === f);
+    const areas = areasOf(idx.lessons);
+    let fa = S.filter.lessonArea || "";
+    if (areas.length < 2 || !areas.includes(fa)) fa = "";
+    const list = idx.lessons.filter(l => (!f || l.topic === f) && (!fa || l.area === fa));
     const topics = Array.from(new Set(idx.lessons.map(l => l.topic)));
     $app.innerHTML = `<div class="page-head with-mascot"><div><h1>回顧</h1></div>${mascot("cloud", "breathe head-mascot")}</div>
       <div class="chips"><button class="chip ${!f ? "on" : ""}" data-ltopic="">全部</button>${topics.map(t => `<button class="chip ${f === t ? "on" : ""}" data-ltopic="${esc(t)}">${esc(TOPICS[t] || t)}</button>`).join("")}</div>` +
+      (areas.length > 1 ? `<div class="filter-row"><label class="pick pick-area">${icon("location_on", "sm pick-ico")}<select data-larea aria-label="地區"><option value="">全部地區</option>${areas.map(a => `<option value="${esc(a)}" ${fa === a ? "selected" : ""}>${esc(a)}</option>`).join("")}</select>${icon("expand_more", "sm pick-chev")}</label></div>` : "") +
       (list.length ? list.map(l => `<a class="card lesson-link" href="#/lesson/${encodeURIComponent(l.id)}">
         <span class="date-pill c${Math.max(0, Object.keys(TOPICS).indexOf(l.topic)) % 4}"><b>${esc(String(Number(String(l.date).slice(8, 10))))}</b><span>${esc(String(Number(String(l.date).slice(5, 7))))}月</span></span>
-        <span class="body"><span class="date">${icon(TOPIC_ICONS[l.topic] || "explore", "sm")}${esc(TOPICS[l.topic] || l.topic)}${S.seen[l.id] ? "" : ` <b class="unread">未讀</b>`}</span>
-        <span class="t">${esc(l.title)}</span>${l.place ? `<span class="sub jp">${esc(plain(l.place))}</span>` : ""}</span>${icon("chevron_right", "chev")}</a>`).join("") : emptyState("這個主題還沒有課。", "egg"));
+        <span class="body"><span class="date">${icon(TOPIC_ICONS[l.topic] || "explore", "sm")}${esc(TOPICS[l.topic] || l.topic)}${l.area ? `<span class="dot" aria-hidden="true">·</span>${esc(l.area)}` : ""}${S.seen[l.id] ? "" : ` <b class="unread">未讀</b>`}</span>
+        <span class="t">${esc(l.title)}</span>${l.place ? `<span class="sub jp">${esc(plain(l.place))}</span>` : ""}</span>${icon("chevron_right", "chev")}</a>`).join("") : emptyState("這裡還沒有課。", "egg"));
   }
 
   /* ---------- vocab list ---------- */
   function filterBar(words, f, lessons) {
     delete f.topic; delete f.weak; // 主題和「常錯的」篩選已拿掉，避免舊設定在看不到的地方繼續篩選
     const byDate = lessons.slice().sort((x, y) => String(y.date).localeCompare(String(x.date)));
-    // 課別和類型兩個下拉選單放同一排
+    const areas = areasOf(lessons);
+    if (areas.length < 2 || !areas.includes(f.area)) delete f.area; // 只有一個地區時不顯示，也不篩
+    // 課別、類型（和地區）下拉選單放同一排
     return `<div class="filter-row">
       <label class="pick pick-lesson">${icon("event_note", "sm pick-ico")}<select data-f="lesson" aria-label="課別"><option value="">全部課程</option>${byDate.map(l => `<option value="${esc(l.id)}" ${f.lesson === l.id ? "selected" : ""}>${esc(fmtDate(l.date))}・${esc(l.title)}</option>`).join("")}</select>${icon("expand_more", "sm pick-chev")}</label>
       <label class="pick pick-type">${icon("category", "sm pick-ico")}<select data-f="tag" aria-label="類型"><option value="">全部類型</option>${Object.keys(TAGS).map(t => `<option value="${t}" ${f.tag === t ? "selected" : ""}>${TAGS[t]}</option>`).join("")}</select>${icon("expand_more", "sm pick-chev")}</label>
+      ${areas.length > 1 ? `<label class="pick pick-area">${icon("location_on", "sm pick-ico")}<select data-f="area" aria-label="地區"><option value="">全部地區</option>${areas.map(a => `<option value="${esc(a)}" ${f.area === a ? "selected" : ""}>${esc(a)}</option>`).join("")}</select>${icon("expand_more", "sm pick-chev")}</label>` : ""}
     </div>`;
   }
   let searchOpen = false;
@@ -687,6 +702,7 @@
   document.addEventListener("change", e => {
     const t = e.target;
     const k = t.dataset.f || t.dataset.pf;
+    if (t.dataset.larea != null) { S.filter.lessonArea = t.value; save(); viewLessons(); return; }
     if (!k || k === "q") return;
     const fk = t.dataset.pf ? "practice" : "vocab";
     const f = S.filter[fk] || (S.filter[fk] = {});
