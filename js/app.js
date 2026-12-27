@@ -204,6 +204,11 @@
     const m = MASCOTS[key];
     return `<img class="mascot ${key}${cls ? " " + cls : ""}" src="${m.file}" alt="${esc(alt == null ? "" : alt)}" ${alt ? "" : 'aria-hidden="true"'} draggable="false" loading="lazy">`;
   }
+  // 捲軸寬度：讓探頭的吉祥物貼齊看得到的右緣，不被捲軸蓋住
+  function setScrollbarWidth() { document.documentElement.style.setProperty("--sbw", (window.innerWidth - document.documentElement.clientWidth) + "px"); }
+  window.addEventListener("resize", setScrollbarWidth);
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(setScrollbarWidth).observe(document.documentElement);
+  setScrollbarWidth();
   function mascotFor(d) {
     d = d || new Date(); const day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
     return MASCOT_ORDER[day % 4];

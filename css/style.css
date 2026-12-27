@@ -446,7 +446,7 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 .today-date .topic { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); }
 .today-head h1 { font-size: 25px; margin: 6px 0 2px; line-height: 1.35; }
 /* 吉祥物從畫面右邊探出頭（手機貼齊螢幕右緣，電腦貼齊視窗右緣） */
-.today-head { --edge: max(16px, calc((100vw - var(--maxw)) / 2 + 16px)); }
+.today-head { --edge: max(16px, calc((100vw - var(--sbw, 0px) - var(--maxw)) / 2 + 16px)); }
 .today-head .peek { position: relative; flex: none; align-self: stretch; min-height: 100px; width: max(96px, calc(74px + var(--edge))); margin-right: calc(-1 * var(--edge)); overflow: hidden; pointer-events: none; }
 /* 揮手圖右半邊已經切掉，切口貼齊螢幕右緣 */
 .today-head .peek .mascot { position: absolute; right: 0; top: calc(50% - 52px); height: 104px; width: auto; display: block; transform-origin: 100% 100%; }
