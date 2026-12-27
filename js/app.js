@@ -90,7 +90,11 @@
   function sayAttr(text) {
     return `data-say="${esc(reading(text))}" role="button" tabindex="0"`;
   }
-  // 日文（左）＋中文（右）一組
+  // 日文＋中文一組
+  // 句子用 sent()：日文在上、中文在下；單字用 pair()：日文左、中文右
+  function sent(jaHtml, sayText, zhText, extra) {
+    return pair(jaHtml, sayText, zhText, extra).replace('<div class="pair">', '<div class="pair stack">');
+  }
   function pair(jaHtml, sayText, zhText, extra) {
     return `<div class="pair"><div class="ja say" ${sayAttr(sayText)}>${jaHtml}</div><div class="zh">${esc(zhText || "")}</div>${extra || ""}</div>`;
   }
@@ -215,7 +219,7 @@
         <h2 class="jp say" ${sayAttr(p.name)}>${furi(p.name)}</h2>${p.zh ? `<p class="sub">${esc(p.zh)}</p>` : ""}</div>
         ${mapLink(p.name, p.area, p.map)}</div>`;
       if (L.intro && L.intro.length) {
-        h += `<div class="intro">` + L.intro.map(s => pair(furi(s.ja), s.ja, s.zh)).join("") + `</div>`;
+        h += `<div class="intro">` + L.intro.map(s => sent(furi(s.ja), s.ja, s.zh)).join("") + `</div>`;
       }
       if (p.facts && p.facts.length) {
         h += `<h3>實用資訊</h3><ul class="facts">` + p.facts.map(f => `<li>${esc(f.zh)} <span class="checked">（${esc(f.checked ? "查於 " + fmtDate(f.checked) : "")}${f.sourceNote ? "，" + esc(f.sourceNote) : ""}）</span></li>`).join("") + `</ul>`;
@@ -232,12 +236,12 @@
     (L.dialogues || []).forEach(d => {
       h += `<section class="card"><h2>${esc(d.title)}</h2>${d.scene ? `<p class="sub">${esc(d.scene)}</p>` : ""}` +
         d.lines.map(ln => `<div class="line ${ln.who === "me" ? "me" : ""}"><div class="who">${ln.who === "me" ? "你" : esc(d.staff || "店員")}</div>
-          <div class="bubble">${pair(furi(ln.ja), ln.ja, ln.zh, ln.note ? `<div class="note">💡 ${esc(ln.note)}</div>` : "")}</div></div>`).join("") +
+          <div class="bubble">${sent(furi(ln.ja), ln.ja, ln.zh, ln.note ? `<div class="note">💡 ${esc(ln.note)}</div>` : "")}</div></div>`).join("") +
         `</section>`;
     });
 
     if (L.phrases && L.phrases.length) {
-      h += `<section class="card"><h2>現在日本人真的會這樣說</h2>` + L.phrases.map(ph => `<div class="item">${pair(furi(ph.ja), ph.ja, ph.zh, ph.note ? `<div class="hint">${esc(ph.note)}</div>` : "")}</div>`).join("") + `</section>`;
+      h += `<section class="card"><h2>現在日本人真的會這樣說</h2>` + L.phrases.map(ph => `<div class="item">${sent(furi(ph.ja), ph.ja, ph.zh, ph.note ? `<div class="hint">${esc(ph.note)}</div>` : "")}</div>`).join("") + `</section>`;
     }
 
     if (L.places && L.places.length) {
@@ -272,7 +276,7 @@
     return `<div class="vocab-item">
       <div class="pair"><div class="ja say" ${sayAttr(w.kana || w.ja)}>${word}</div>
         <div class="zh">${esc(w.zh)}<span class="tag ${esc(t)}">${esc(TAGS[t] || t)}</span></div></div>
-      ${w.ex ? `<div class="pair ex"><div class="ja say" ${sayAttr(w.ex)}>${furi(w.ex)}</div><div class="zh">${esc(w.exZh || "")}</div></div>` : ""}
+      ${w.ex ? `<div class="pair stack ex"><div class="ja say" ${sayAttr(w.ex)}>${furi(w.ex)}</div><div class="zh">${esc(w.exZh || "")}</div></div>` : ""}
     </div>`;
   }
 

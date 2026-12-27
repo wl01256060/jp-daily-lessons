@@ -186,11 +186,12 @@ details summary { cursor: pointer; color: var(--accent); }
 .listen { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 44px; padding: 12px 24px; }
 .listen span { font-size: 13px; color: var(--muted); }
 
-/* ---------- 日文左、中文右 ---------- */
+/* ---------- 單字：日文左、中文右；句子（.stack）：日文上、中文下 ---------- */
 .pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 4px 14px; align-items: baseline; }
 .pair > .ja { font-family: var(--jp); font-size: 17px; line-height: 1.9; padding: 0 4px; margin-left: -4px; }
 .pair > .zh { font-size: 14px; color: var(--muted); line-height: 1.6; }
 .pair > .note, .pair > .hint, .pair > .tip { grid-column: 1 / -1; }
+.pair.stack { grid-template-columns: 1fr; gap: 0; }
 @media (max-width: 340px) {
   .pair { grid-template-columns: 1fr; }
 }
