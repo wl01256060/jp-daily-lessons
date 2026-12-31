@@ -560,6 +560,8 @@ body.has-steps { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 .grammar .g-point { margin: 4px 0 12px; font-weight: 500; }
 .grammar .g-rows { border-radius: 14px; background: var(--accent-soft); padding: 4px 14px; margin: 8px 0 12px; }
 .grammar .g-row { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.grammar .g-row .pair { grid-template-columns: 1fr; gap: 0; }
+.grammar .g-row .pair > .zh { font-size: 13px; }
 .grammar .g-row:last-child { border-bottom: 0; }
 .grammar .g-explain p { margin: 0 0 8px; line-height: 1.75; }
 .grammar h3 { font-size: 14px; color: var(--muted); font-weight: 600; margin: 14px 0 4px; }
