@@ -51,7 +51,7 @@
     let out = "", last = 0;
     // 兩組振假名之間隔幾個字：對方用不到的空間都可以用，兩邊都要用時各分一半
     const over = m => Math.max(0, ([...m[2]].length * 0.55 - [...m[1]].length) / 2);
-    const gap = (a, b, other) => { const g = [...str.slice(a.index + a[0].length, b.index)].length; return Math.max(g / 2, g - over(other)); };
+    const gap = (a, b, other) => { const g = [...str.slice(a.index + a[0].length, b.index)].length; return Math.max(g / 2, g - over(other)) + 0.1; }; // 假名字形兩側本來就有一點空白，緊貼時容許 0.1 字
     ms.forEach((m, i) => {
       const roomL = i > 0 ? gap(ms[i - 1], m, ms[i - 1]) : null;
       const roomR = i < ms.length - 1 ? gap(m, ms[i + 1], ms[i + 1]) : null;
