@@ -39,7 +39,7 @@
   // 緊貼另一組振假名的那一側不讓它伸出去，免得兩組假名疊在一起
   function rubyTag(base, rd, adjL, adjR) {
     const over = Math.max(0, ([...rd].length * 0.55 - [...base].length) / 2);
-    const pl = Math.max(0, over - (adjL ? 0 : 0.3)), pr = Math.max(0, over - (adjR ? 0 : 0.3));
+    const pl = Math.max(0, over - (adjL ? 0 : 0.5)), pr = Math.max(0, over - (adjR ? 0 : 0.5));
     const st = (pl > 0.01 || pr > 0.01) ? ` style="padding-left:${pl.toFixed(2)}em;padding-right:${pr.toFixed(2)}em"` : "";
     return `<ruby${st}>${esc(base)}<rt>${esc(rd)}</rt></ruby>`;
   }
