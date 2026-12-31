@@ -40,7 +40,7 @@
   const rubyOver = (base, rd) => [...base].length >= 2 ? 0 : Math.max(0, ([...rd].length * 0.55 - 1) / 2);
   function rubyTag(base, rd, roomL, roomR) {
     const n = [...base].length, w = [...rd].length * 0.55;
-    if (n >= 2 && w > n + 0.05) return `<ruby class="spread" style="width:${w.toFixed(2)}em">${esc(base)}<rt>${esc(rd)}</rt></ruby>`;
+    if (n >= 2 && w > n + 0.05) return `<ruby class="spread" style="--rl:${[...rd].length};--bl:${n}">${esc(base)}<rt>${esc(rd)}</rt></ruby>`;
     const over = rubyOver(base, rd);
     const cap = r => Math.min(0.75, r == null ? 0.75 : r);
     const pl = Math.max(0, over - cap(roomL)), pr = Math.max(0, over - cap(roomR));

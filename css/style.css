@@ -157,7 +157,7 @@ h2 .count { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--a
 .page-head { padding: 8px 2px 4px; }
 .jp { font-family: var(--jp); }
 ruby { display: inline-block; position: relative; padding-top: .25em; text-indent: 0; }
-ruby.spread { text-align: justify; text-align-last: justify; text-justify: inter-character; white-space: nowrap; }
+ruby.spread { width: max(calc(var(--rl) * .55em), calc(var(--bl) * 1em)); text-align: justify; text-align-last: justify; text-justify: inter-character; white-space: nowrap; }
 ruby.spread rt { text-align: center; text-align-last: auto; }
 ruby rt { font-size: 0.55em; color: var(--muted); font-family: var(--jp); position: absolute; left: 50%; bottom: calc(50% + .7em); transform: translateX(-50%); line-height: 1; white-space: nowrap; letter-spacing: 0; }
 body.no-furi ruby rt { visibility: hidden; }
@@ -468,6 +468,7 @@ select { padding: 9px 14px; border: var(--glass-border); border-radius: 999px; b
 
 .today-head .hero-place { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 18px; padding-top: 0; border-top: 0; }
 .today-head .place-name { font-size: 17px; font-weight: 700; line-height: 1.9; }
+.today-head .place-name ruby.spread { width: max(calc(var(--rl) * .5em), calc(var(--bl) * 1em)); }
 .today-head .place-name ruby rt { font-size: 0.5em; color: var(--muted); opacity: .8; font-weight: 400; }
 .map-pill { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: -4px; border-radius: 50%; color: var(--muted); text-decoration: none; }
 .map-pill:hover { color: var(--ink); background: var(--line); }
