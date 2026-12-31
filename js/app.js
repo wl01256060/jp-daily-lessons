@@ -35,11 +35,12 @@
     return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
   // {漢字|かな} → ruby
-  // 振假名浮在漢字上方，不把漢字撐開；只有假名比漢字寬很多時才在旁邊留一點位置，
-  // 緊貼另一組振假名的那一側不讓它伸出去，免得兩組假名疊在一起
-  function rubyTag(base, rd, adjL, adjR) {
+  // 振假名浮在漢字上方，不把漢字撐開。假名比漢字寬時可以伸到旁邊的假名上方（最多 0.75 字），
+  // 旁邊不遠處有另一組振假名時只伸到中間，真的放不下才在旁邊留一點位置
+  function rubyTag(base, rd, roomL, roomR) {
     const over = Math.max(0, ([...rd].length * 0.55 - [...base].length) / 2);
-    const pl = Math.max(0, over - (adjL ? 0 : 0.5)), pr = Math.max(0, over - (adjR ? 0 : 0.5));
+    const cap = r => Math.min(0.75, r == null ? 0.75 : r);
+    const pl = Math.max(0, over - cap(roomL)), pr = Math.max(0, over - cap(roomR));
     const st = (pl > 0.01 || pr > 0.01) ? ` style="padding-left:${pl.toFixed(2)}em;padding-right:${pr.toFixed(2)}em"` : "";
     return `<ruby${st}>${esc(base)}<rt>${esc(rd)}</rt></ruby>`;
   }
@@ -48,10 +49,13 @@
     const re = /\{([^|{}]+)\|([^|{}]+)\}/g;
     const ms = [...str.matchAll(re)];
     let out = "", last = 0;
+    // 兩組振假名之間隔幾個字：對方用不到的空間都可以用，兩邊都要用時各分一半
+    const over = m => Math.max(0, ([...m[2]].length * 0.55 - [...m[1]].length) / 2);
+    const gap = (a, b, other) => { const g = [...str.slice(a.index + a[0].length, b.index)].length; return Math.max(g / 2, g - over(other)); };
     ms.forEach((m, i) => {
-      const adjL = i > 0 && ms[i - 1].index + ms[i - 1][0].length === m.index;
-      const adjR = i < ms.length - 1 && m.index + m[0].length === ms[i + 1].index;
-      out += esc(str.slice(last, m.index)) + rubyTag(m[1], m[2], adjL, adjR);
+      const roomL = i > 0 ? gap(ms[i - 1], m, ms[i - 1]) : null;
+      const roomR = i < ms.length - 1 ? gap(m, ms[i + 1], ms[i + 1]) : null;
+      out += esc(str.slice(last, m.index)) + rubyTag(m[1], m[2], roomL, roomR);
       last = m.index + m[0].length;
     });
     return out + esc(str.slice(last));
@@ -128,9 +132,9 @@
     const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const pattern = "^" + runs.map(r => kind(r) === "k" ? "(.+?)" : kind(r) === "a" ? reEsc(toHira(r)) : "").join("") + "$";
     const m = new RegExp(pattern).exec(toHira(kana).replace(/[^\u3041-\u3096\u30fc]/g, ""));
-    if (!m) return rubyTag(ja, kana, false, false);
+    if (!m) return rubyTag(ja, kana, null, null);
     let g = 1;
-    return runs.map(r => kind(r) === "k" ? rubyTag(r, m[g++], false, false) : esc(r)).join("");
+    return runs.map(r => kind(r) === "k" ? rubyTag(r, m[g++], null, null) : esc(r)).join("");
   }
   function pair(jaHtml, sayText, zhText, extra) {
     return `<div class="pair"><div class="ja say" ${sayAttr(sayText)}>${jaHtml}</div><div class="zh">${esc(zhText || "")}</div>${extra || ""}</div>`;
