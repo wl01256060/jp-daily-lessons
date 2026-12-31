@@ -82,11 +82,35 @@ for i, meta in enumerate(idx.get("lessons", [])):
             err(lw, f"places[{j}] 要有 map（Google 地圖連結 https://www.google.com/maps/…）")
     if (L.get("place") or {}).get("name") and not MAP.match(str(L["place"].get("map", ""))):
         err(lw, "place 要有 map（Google 地圖連結 https://www.google.com/maps/…）")
+    G = L.get("grammar") or {}
+    if not G.get("items"):
+        err(lw, "grammar.items 至少要有一筆（這課用到的文法、成對易混的字）")
+    for j, g in enumerate(G.get("items", [])):
+        if not g.get("title"): err(lw, f"grammar.items[{j}] 缺少 title")
+        for k in ("title", "point", "tip"):
+            if g.get(k): check_furi(f"{lw} grammar.items[{j}].{k}", g[k])
+        for t in (g.get("explain") or []) if isinstance(g.get("explain"), list) else ([g["explain"]] if g.get("explain") else []):
+            check_furi(f"{lw} grammar.items[{j}].explain", t)
+        for r in g.get("rows", []) + g.get("examples", []):
+            check_furi(f"{lw} grammar.items[{j}]", r.get("ja"))
+            if not r.get("zh"): err(lw, f"grammar.items[{j}] 有一列缺少 zh")
+    K = G.get("keigo") or {}
+    for grp in ("sonkei", "kenjo", "teinei"):
+        for j, k in enumerate(K.get(grp, [])):
+            check_furi(f"{lw} grammar.keigo.{grp}[{j}].ja", k.get("ja"))
+            if k.get("plain"): check_furi(f"{lw} grammar.keigo.{grp}[{j}].plain", k["plain"])
+            for f2 in ("zh", "who"):
+                if not k.get(f2): err(lw, f"grammar.keigo.{grp}[{j}] 缺少 {f2}")
     ids = set()
     for j, v in enumerate(L.get("vocab", [])):
         for k in ("id", "ja", "kana", "zh", "tag"):
             if not v.get(k): err(lw, f"vocab[{j}] 缺少 {k}")
         if v.get("tag") not in TAGS: err(lw, f"vocab[{j}].tag 不在清單裡：{v.get('tag')}")
+        if v.get("tag") == "word":
+            if not v.get("ex") or not v.get("exZh"):
+                err(lw, f"vocab[{j}]（{v.get('id')}）單字要附例句 ex 和 exZh")
+            else:
+                check_furi(f"{lw} vocab[{j}].ex", v["ex"])
         if v.get("id") in ids: err(lw, f"vocab id 重複：{v.get('id')}")
         ids.add(v.get("id"))
         if "{" in str(v.get("ja", "")): err(lw, f"vocab[{j}].ja 不要加振假名，讀音放 kana")

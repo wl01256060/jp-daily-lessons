@@ -409,7 +409,7 @@
     h = "";
     const G = L.grammar || {};
     (G.items || []).forEach(g => {
-      h += `<section class="card grammar"><h2>${icon("school")}${furi(g.title)}</h2>` +
+      h += `<section class="card grammar"><h2>${icon("school")}<span>${furi(g.title)}</span></h2>` +
         (g.point ? `<p class="g-point">${furi(g.point)}</p>` : "") +
         ((g.rows && g.rows.length) ? `<div class="g-rows">` + g.rows.map(r => `<div class="g-row">${pair(furi(r.ja), r.say || r.ja, r.zh)}</div>`).join("") + `</div>` : "") +
         (g.explain ? `<div class="g-explain">${(Array.isArray(g.explain) ? g.explain : [g.explain]).map(t => `<p>${furi(t)}</p>`).join("")}</div>` : "") +
