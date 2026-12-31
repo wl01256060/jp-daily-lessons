@@ -35,15 +35,25 @@
     return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
   // {漢字|かな} → ruby
+  // 振假名浮在漢字上方，不把漢字撐開；只有假名比漢字寬很多時才在旁邊留一點位置，
+  // 緊貼另一組振假名的那一側不讓它伸出去，免得兩組假名疊在一起
+  function rubyTag(base, rd, adjL, adjR) {
+    const over = Math.max(0, ([...rd].length * 0.55 - [...base].length) / 2);
+    const pl = Math.max(0, over - (adjL ? 0 : 0.3)), pr = Math.max(0, over - (adjR ? 0 : 0.3));
+    const st = (pl > 0.01 || pr > 0.01) ? ` style="padding-left:${pl.toFixed(2)}em;padding-right:${pr.toFixed(2)}em"` : "";
+    return `<ruby${st}>${esc(base)}<rt>${esc(rd)}</rt></ruby>`;
+  }
   function furi(s) {
     const str = String(s == null ? "" : s);
-    let out = "", last = 0;
     const re = /\{([^|{}]+)\|([^|{}]+)\}/g;
-    let m;
-    while ((m = re.exec(str))) {
-      out += esc(str.slice(last, m.index)) + "<ruby>" + esc(m[1]) + "<rt>" + esc(m[2]) + "</rt></ruby>";
-      last = re.lastIndex;
-    }
+    const ms = [...str.matchAll(re)];
+    let out = "", last = 0;
+    ms.forEach((m, i) => {
+      const adjL = i > 0 && ms[i - 1].index + ms[i - 1][0].length === m.index;
+      const adjR = i < ms.length - 1 && m.index + m[0].length === ms[i + 1].index;
+      out += esc(str.slice(last, m.index)) + rubyTag(m[1], m[2], adjL, adjR);
+      last = m.index + m[0].length;
+    });
     return out + esc(str.slice(last));
   }
   function plain(s) { return String(s || "").replace(/\{([^|{}]+)\|([^|{}]+)\}/g, "$1"); }
@@ -118,9 +128,9 @@
     const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const pattern = "^" + runs.map(r => kind(r) === "k" ? "(.+?)" : kind(r) === "a" ? reEsc(toHira(r)) : "").join("") + "$";
     const m = new RegExp(pattern).exec(toHira(kana).replace(/[^\u3041-\u3096\u30fc]/g, ""));
-    if (!m) return `<ruby>${esc(ja)}<rt>${esc(kana)}</rt></ruby>`;
+    if (!m) return rubyTag(ja, kana, false, false);
     let g = 1;
-    return runs.map(r => kind(r) === "k" ? `<ruby>${esc(r)}<rt>${esc(m[g++])}</rt></ruby>` : esc(r)).join("");
+    return runs.map(r => kind(r) === "k" ? rubyTag(r, m[g++], false, false) : esc(r)).join("");
   }
   function pair(jaHtml, sayText, zhText, extra) {
     return `<div class="pair"><div class="ja say" ${sayAttr(sayText)}>${jaHtml}</div><div class="zh">${esc(zhText || "")}</div>${extra || ""}</div>`;
