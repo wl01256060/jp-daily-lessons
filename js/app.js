@@ -238,7 +238,7 @@
     const vw = document.documentElement.clientWidth;
     const pad = parseFloat(getComputedStyle(main).paddingRight) || 0;
     const edge = Math.max(0, vw - main.getBoundingClientRect().right) + pad;
-    document.documentElement.style.setProperty("--edge", Math.ceil(edge) + 1 + "px");
+    document.documentElement.style.setProperty("--edge", Math.floor(edge * 100) / 100 + "px"); // 剛好貼齊螢幕邊，多 1px 就會左右滑
     const top = document.querySelector(".top");
     if (top) document.documentElement.style.setProperty("--top-h", top.offsetHeight + "px");
     const nav = document.querySelector(".tabs");
