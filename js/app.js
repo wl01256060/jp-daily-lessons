@@ -419,10 +419,13 @@
     });
     if (G.keigo) {
       const K = G.keigo;
+      // 每句固定：對象標籤 → 日文 → 中文 → 「一般說法」對照框 → 解說
       const grp = (title, sub, list) => (list && list.length) ? `<h3 class="k-h">${esc(title)}<span>${esc(sub)}</span></h3>` + list.map(k => `<div class="k-item">
-          ${sent(furi(k.ja), k.ja, k.zh)}
-          <div class="k-meta">${k.plain ? `<span class="k-plain">一般說法：<span class="jp say" ${sayAttr(k.plain)}>${furi(k.plain)}</span></span>` : ""}${k.who ? `<span class="k-who">${icon("record_voice_over", "sm")}${esc(k.who)}</span>` : ""}</div>
-          ${k.note ? `<div class="hint">${furi(k.note)}</div>` : ""}</div>`).join("") : "";
+          ${k.who ? `<div class="k-who">${icon("record_voice_over", "sm")}${esc(k.who)}</div>` : ""}
+          <div class="k-ja say" ${sayAttr(k.ja)}>${furi(k.ja)}</div>
+          <div class="k-zh zh">${esc(k.zh || "")}</div>
+          ${k.plain ? `<div class="k-plain"><span class="k-lab">一般說法</span><span class="jp say" ${sayAttr(k.plain)}>${furi(k.plain)}</span></div>` : ""}
+          ${k.note ? `<div class="k-note">${furi(k.note)}</div>` : ""}</div>`).join("") : "";
       h += `<section class="card grammar keigo"><h2>${icon("workspace_premium")}敬語</h2>` +
         (K.intro ? `<p class="g-point">${furi(K.intro)}</p>` : "") +
         grp("尊敬語", "抬高對方的動作", K.sonkei) + grp("謙讓語", "放低自己的動作", K.kenjo) + grp("丁寧語・其他", "", K.teinei) +
@@ -480,11 +483,12 @@
     document.querySelectorAll("[data-last-only]").forEach(el => { el.hidden = notLast; });
   }
   function vocabRow(w) {
+    // 單字一行、中文意思在下面，例句縮進放在左側細線裡
     const word = `<span class="w">${rubyWord(w.ja, w.kana)}</span>`;
     return `<div class="vocab-item">
-      <div class="pair"><div class="ja say" ${sayAttr(w.kana || w.ja)}>${word}</div>
-        <div class="zh">${esc(w.zh)}</div></div>
-      ${w.ex ? `<div class="pair stack ex"><div class="ja say" ${sayAttr(w.ex)}>${furi(w.ex)}</div><div class="zh">${esc(w.exZh || "")}</div></div>` : ""}
+      <div class="v-word say" ${sayAttr(w.kana || w.ja)}>${word}</div>
+      <div class="v-mean zh">${esc(w.zh)}</div>
+      ${w.ex ? `<div class="v-ex"><div class="ja say" ${sayAttr(w.ex)}>${furi(w.ex)}</div><div class="zh">${esc(w.exZh || "")}</div></div>` : ""}
     </div>`;
   }
 
