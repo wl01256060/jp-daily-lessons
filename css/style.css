@@ -568,3 +568,10 @@ body.has-steps { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 .keigo .k-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; font-size: 13px; color: var(--muted); }
 .keigo .k-plain .jp { color: var(--ink); cursor: pointer; }
 .keigo .k-who { display: inline-flex; align-items: center; gap: 3px; }
+/* 最後一步：去單字表、練習 */
+.more-links { margin: 18px 0 4px; }
+.more-links[hidden] { display: none; }
+.more-links h2 { font-size: 15px; color: var(--muted); font-weight: 600; margin: 0 0 8px 2px; display: flex; align-items: center; gap: 6px; }
+.more-links h2 .msr { font-size: 18px; }
+.more-links .row { display: flex; gap: 10px; }
+.more-links .btn { flex: 1; min-height: 48px; }

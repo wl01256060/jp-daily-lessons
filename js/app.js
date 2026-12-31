@@ -475,8 +475,9 @@
     const head = document.getElementById("topSteps");
     if (head) { head.innerHTML = tabs.length ? stepHeadHTML(tabs) : ""; head.hidden = !tabs.length; }
     const bar = document.getElementById("stepBar"); if (bar) bar.innerHTML = stepBarHTML(bar.dataset.today === "1");
-    const pager = document.querySelector(".pager[data-last-only]");
-    if (pager) pager.hidden = tabs.length > 0 && lessonTab !== tabs[tabs.length - 1].id; // 上一課／下一課只在最後一步出現
+    // 單字表、練習按鈕和上一課／下一課只在最後一步出現（課程頁沒有底部導覽）
+    const notLast = tabs.length > 0 && lessonTab !== tabs[tabs.length - 1].id;
+    document.querySelectorAll("[data-last-only]").forEach(el => { el.hidden = notLast; });
   }
   function vocabRow(w) {
     const word = `<span class="w">${rubyWord(w.ja, w.kana)}</span>`;
@@ -507,7 +508,9 @@
     const bye = isToday ? `<div class="see-you">${mascot("cloud", "breathe")}<div><b class="say jp" ${sayAttr("またあした")}>またあした！</b><span>學完這課跟我說，下次就換下一課。</span></div></div>` : "";
     $app._stepsToday = !!isToday;
     const body = lessonHTML(L, isToday);
-    $app.innerHTML = body + `<div class="pager" data-last-only>
+    $app.innerHTML = body + `<div class="more-links" data-last-only><h2>${icon("explore")}接下來</h2><div class="row">
+        <a class="btn tonal" href="#/vocab">${icon("menu_book")}單字表</a><a class="btn tonal" href="#/practice">${icon("style")}練習</a></div></div>
+      <div class="pager" data-last-only>
       ${prev ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(prev.id)}">${icon("chevron_left")}上一課</a>` : "<span></span>"}
       ${next ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(next.id)}">下一課${icon("chevron_right")}</a>` : ""}</div>` +
       `<div class="step-bar" id="stepBar" data-today="${isToday ? "1" : "0"}">${stepBarHTML(isToday)}</div>`;
