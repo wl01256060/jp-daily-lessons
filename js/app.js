@@ -444,14 +444,19 @@
     if (!tabs.some(t => t.id === lessonTab)) lessonTab = tabs.length ? tabs[0].id : "intro";
     $app._steps = tabs.map(t => t.id);
     return hero + voiceTip() +
-      `<div class="seg-wrap step-head">${stepHeadHTML(tabs)}</div>` +
+      
       tabs.map(t => `<div class="panel" data-panel="${t.id}" ${t.id === lessonTab ? "" : "hidden"}>${T[t.id]}</div>`).join("");
   }
   // 一步一步：上方分段進度＋「2 / 5 對話」，下方固定的「上一步／下一步」
+  // 最上方那排：左邊返回、中間「2 / 5 對話」和分段進度
   function stepHeadHTML(tabs) {
     const i = Math.max(0, tabs.findIndex(t => t.id === lessonTab));
-    return `<div class="steps" role="tablist" aria-label="課程步驟">` + tabs.map((t, k) => `<button class="step ${k < i ? "past" : ""}" role="tab" data-ltab="${t.id}" aria-selected="${k === i}" aria-label="${t.name}"></button>`).join("") +
-      `</div><div class="step-label"><b>${i + 1} / ${tabs.length}</b>${icon(tabs[i].icon, "sm")}${tabs[i].name}</div>`;
+    const today = $app._stepsToday;
+    const back = today
+      ? `<a class="icon-btn ghost top-btn step-back" href="#/lessons" aria-label="到回顧列表">${icon("history")}</a>`
+      : `<a class="icon-btn ghost top-btn step-back" href="#/lessons" aria-label="回到回顧">${icon("arrow_back")}</a>`;
+    return back + `<div class="step-mid"><div class="step-label"><b>${i + 1} / ${tabs.length}</b>${tabs[i].name}</div>` +
+      `<div class="steps" role="tablist" aria-label="課程步驟">` + tabs.map((t, k) => `<button class="step ${k < i ? "past" : ""}" role="tab" data-ltab="${t.id}" aria-selected="${k === i}" aria-label="${t.name}"></button>`).join("") + `</div></div>`;
   }
   function stepBarHTML(isToday) {
     const tabs = LESSON_TABS.filter(t => ($app._steps || []).includes(t.id));
@@ -467,7 +472,8 @@
   }
   function refreshSteps() {
     const tabs = LESSON_TABS.filter(t => ($app._steps || []).includes(t.id));
-    const head = document.querySelector(".step-head"); if (head) head.innerHTML = stepHeadHTML(tabs);
+    const head = document.getElementById("topSteps");
+    if (head) { head.innerHTML = tabs.length ? stepHeadHTML(tabs) : ""; head.hidden = !tabs.length; }
     const bar = document.getElementById("stepBar"); if (bar) bar.innerHTML = stepBarHTML(bar.dataset.today === "1");
     const pager = document.querySelector(".pager[data-last-only]");
     if (pager) pager.hidden = tabs.length > 0 && lessonTab !== tabs[tabs.length - 1].id; // 上一課／下一課只在最後一步出現
@@ -499,9 +505,9 @@
     const prev = idx.lessons[i - 1], next = idx.lessons[i + 1];
     if (!$app._lesson || $app._lesson.id !== id) lessonTab = "intro";
     const bye = isToday ? `<div class="see-you">${mascot("cloud", "breathe")}<div><b class="say jp" ${sayAttr("またあした")}>またあした！</b><span>學完這課跟我說，下次就換下一課。</span></div></div>` : "";
-    const back = isToday ? "" : `<a class="back-link" href="#/lessons">${icon("arrow_back")}回顧</a>`;
+    $app._stepsToday = !!isToday;
     const body = lessonHTML(L, isToday);
-    $app.innerHTML = back + body + `<div class="pager" data-last-only>
+    $app.innerHTML = body + `<div class="pager" data-last-only>
       ${prev ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(prev.id)}">${icon("chevron_left")}上一課</a>` : "<span></span>"}
       ${next ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(next.id)}">下一課${icon("chevron_right")}</a>` : ""}</div>` +
       `<div class="step-bar" id="stepBar" data-today="${isToday ? "1" : "0"}">${stepBarHTML(isToday)}</div>`;
@@ -701,11 +707,10 @@
       document.querySelectorAll("[data-panel]").forEach(pn => { pn.hidden = pn.dataset.panel !== lessonTab; });
       refreshSteps();
       // 換一步時回到這一段內容的最上面（剛好在頂部標題列和進度列下方）
-      const seg = document.querySelector(".seg-wrap");
       const panel = document.querySelector(`[data-panel="${lessonTab}"]`);
-      if (seg && panel) {
+      if (panel) {
         const topH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--top-h")) || 56;
-        const target = Math.max(0, Math.round(panel.getBoundingClientRect().top + window.scrollY - topH - seg.offsetHeight + 1));
+        const target = Math.max(0, Math.round(panel.getBoundingClientRect().top + window.scrollY - topH - 12));
         if (window.scrollY > target) window.scrollTo({ top: target, behavior: "instant" });
       }
       markStuck();
@@ -828,6 +833,7 @@
     if (sh && !sh.hidden) { sh.classList.remove("open"); sh.hidden = true; } // 換頁時關掉設定面板
     if (parts[0] && parts[0] !== "lesson") $app._lesson = null; // 離開課程頁，下次回來從「介紹」開始
     document.body.classList.remove("has-steps");
+    const ts = document.getElementById("topSteps"); if (ts) { ts.hidden = true; ts.innerHTML = ""; }
     try {
       if (!parts[0]) await viewToday();
       else if (parts[0] === "lessons") await viewLessons();
