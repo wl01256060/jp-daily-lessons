@@ -241,6 +241,8 @@
     document.documentElement.style.setProperty("--edge", Math.ceil(edge) + 1 + "px");
     const top = document.querySelector(".top");
     if (top) document.documentElement.style.setProperty("--top-h", top.offsetHeight + "px");
+    const nav = document.querySelector(".tabs");
+    if (nav) document.documentElement.style.setProperty("--nav-h", nav.offsetHeight + "px");
   }
   window.addEventListener("resize", setEdge);
   // 分頁列黏在頂部時才換成實色底（平常跟著頁面背景）
@@ -325,6 +327,7 @@
     { id: "intro", name: "介紹", icon: "storefront" },
     { id: "talk", name: "對話", icon: "forum" },
     { id: "words", name: "單字", icon: "menu_book" },
+    { id: "grammar", name: "文法", icon: "school" },
     { id: "quiz", name: "測驗", icon: "quiz" }
   ];
   let lessonTab = "intro";
@@ -402,6 +405,31 @@
     }
     T.words = h;
 
+    // 文法：這課用到的文法、成對易混的字；敬語多的課另有一塊尊敬語／謙讓語
+    h = "";
+    const G = L.grammar || {};
+    (G.items || []).forEach(g => {
+      h += `<section class="card grammar"><h2>${icon("school")}${furi(g.title)}</h2>` +
+        (g.point ? `<p class="g-point">${furi(g.point)}</p>` : "") +
+        ((g.rows && g.rows.length) ? `<div class="g-rows">` + g.rows.map(r => `<div class="g-row">${pair(furi(r.ja), r.say || r.ja, r.zh)}</div>`).join("") + `</div>` : "") +
+        (g.explain ? `<div class="g-explain">${(Array.isArray(g.explain) ? g.explain : [g.explain]).map(t => `<p>${furi(t)}</p>`).join("")}</div>` : "") +
+        ((g.examples && g.examples.length) ? `<div class="g-ex"><h3>例句</h3>` + g.examples.map(e => `<div class="item">${sent(furi(e.ja), e.ja, e.zh, e.note ? `<div class="hint">${furi(e.note)}</div>` : "")}</div>`).join("") + `</div>` : "") +
+        (g.tip ? `<div class="g-tip">${icon("lightbulb", "sm")}<span>${furi(g.tip)}</span></div>` : "") +
+        `</section>`;
+    });
+    if (G.keigo) {
+      const K = G.keigo;
+      const grp = (title, sub, list) => (list && list.length) ? `<h3 class="k-h">${esc(title)}<span>${esc(sub)}</span></h3>` + list.map(k => `<div class="k-item">
+          ${sent(furi(k.ja), k.ja, k.zh)}
+          <div class="k-meta">${k.plain ? `<span class="k-plain">一般說法：<span class="jp say" ${sayAttr(k.plain)}>${furi(k.plain)}</span></span>` : ""}${k.who ? `<span class="k-who">${icon("record_voice_over", "sm")}${esc(k.who)}</span>` : ""}</div>
+          ${k.note ? `<div class="hint">${furi(k.note)}</div>` : ""}</div>`).join("") : "";
+      h += `<section class="card grammar keigo"><h2>${icon("workspace_premium")}敬語</h2>` +
+        (K.intro ? `<p class="g-point">${furi(K.intro)}</p>` : "") +
+        grp("尊敬語", "抬高對方的動作", K.sonkei) + grp("謙讓語", "放低自己的動作", K.kenjo) + grp("丁寧語・其他", "", K.teinei) +
+        `</section>`;
+    }
+    T.grammar = h;
+
     // 測驗
     h = "";
     if (L.practice && L.practice.length) {
@@ -414,9 +442,35 @@
 
     const tabs = LESSON_TABS.filter(t => T[t.id]);
     if (!tabs.some(t => t.id === lessonTab)) lessonTab = tabs.length ? tabs[0].id : "intro";
+    $app._steps = tabs.map(t => t.id);
     return hero + voiceTip() +
-      `<div class="seg-wrap"><div class="seg" role="tablist">` + tabs.map(t => `<button role="tab" data-ltab="${t.id}" aria-selected="${t.id === lessonTab}">${icon(t.icon, "sm")}${t.name}</button>`).join("") + `</div></div>` +
+      `<div class="seg-wrap step-head">${stepHeadHTML(tabs)}</div>` +
       tabs.map(t => `<div class="panel" data-panel="${t.id}" ${t.id === lessonTab ? "" : "hidden"}>${T[t.id]}</div>`).join("");
+  }
+  // 一步一步：上方分段進度＋「2 / 5 對話」，下方固定的「上一步／下一步」
+  function stepHeadHTML(tabs) {
+    const i = Math.max(0, tabs.findIndex(t => t.id === lessonTab));
+    return `<div class="steps" role="tablist" aria-label="課程步驟">` + tabs.map((t, k) => `<button class="step ${k < i ? "past" : ""}" role="tab" data-ltab="${t.id}" aria-selected="${k === i}" aria-label="${t.name}"></button>`).join("") +
+      `</div><div class="step-label"><b>${i + 1} / ${tabs.length}</b>${icon(tabs[i].icon, "sm")}${tabs[i].name}</div>`;
+  }
+  function stepBarHTML(isToday) {
+    const tabs = LESSON_TABS.filter(t => ($app._steps || []).includes(t.id));
+    if (!tabs.length) return "";
+    const i = Math.max(0, tabs.findIndex(t => t.id === lessonTab));
+    const prev = tabs[i - 1], next = tabs[i + 1];
+    const back = prev ? `<button class="btn tonal step-prev" data-ltab="${prev.id}">${icon("chevron_left")}上一步</button>` : `<span class="step-prev"></span>`;
+    let fwd;
+    if (next) fwd = `<button class="btn primary step-next" data-ltab="${next.id}">下一步：${next.name}${icon("chevron_right")}</button>`;
+    else if (isToday) fwd = `<button class="btn primary step-next" data-act="finishLesson">${icon("check")}看完這課了</button>`;
+    else fwd = `<a class="btn primary step-next" href="#/lessons">${icon("check")}回到回顧</a>`;
+    return back + fwd;
+  }
+  function refreshSteps() {
+    const tabs = LESSON_TABS.filter(t => ($app._steps || []).includes(t.id));
+    const head = document.querySelector(".step-head"); if (head) head.innerHTML = stepHeadHTML(tabs);
+    const bar = document.getElementById("stepBar"); if (bar) bar.innerHTML = stepBarHTML(bar.dataset.today === "1");
+    const pager = document.querySelector(".pager[data-last-only]");
+    if (pager) pager.hidden = tabs.length > 0 && lessonTab !== tabs[tabs.length - 1].id; // 上一課／下一課只在最後一步出現
   }
   function vocabRow(w) {
     const word = `<span class="w">${rubyWord(w.ja, w.kana)}</span>`;
@@ -446,10 +500,15 @@
     if (!$app._lesson || $app._lesson.id !== id) lessonTab = "intro";
     const bye = isToday ? `<div class="see-you">${mascot("cloud", "breathe")}<div><b class="say jp" ${sayAttr("またあした")}>またあした！</b><span>學完這課跟我說，下次就換下一課。</span></div></div>` : "";
     const back = isToday ? "" : `<a class="back-link" href="#/lessons">${icon("arrow_back")}回顧</a>`;
-    $app.innerHTML = back + lessonHTML(L, isToday) + bye + `<div class="pager">
+    const body = lessonHTML(L, isToday);
+    $app.innerHTML = back + body + `<div class="pager" data-last-only>
       ${prev ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(prev.id)}">${icon("chevron_left")}上一課</a>` : "<span></span>"}
-      ${next ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(next.id)}">下一課${icon("chevron_right")}</a>` : ""}</div>`;
+      ${next ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(next.id)}">下一課${icon("chevron_right")}</a>` : ""}</div>` +
+      `<div class="step-bar" id="stepBar" data-today="${isToday ? "1" : "0"}">${stepBarHTML(isToday)}</div>`;
+    $app._bye = bye;
+    document.body.classList.add("has-steps");
     $app._lesson = L;
+    refreshSteps();
     window.scrollTo(0, 0);
   }
 
@@ -639,9 +698,9 @@
     }
     if (t.dataset.ltab) {
       lessonTab = t.dataset.ltab;
-      document.querySelectorAll("[data-ltab]").forEach(b => b.setAttribute("aria-selected", String(b === t)));
       document.querySelectorAll("[data-panel]").forEach(pn => { pn.hidden = pn.dataset.panel !== lessonTab; });
-      // 換分頁時回到這個分頁內容的最上面（剛好在頂部標題列和分頁列下方）
+      refreshSteps();
+      // 換一步時回到這一段內容的最上面（剛好在頂部標題列和進度列下方）
       const seg = document.querySelector(".seg-wrap");
       const panel = document.querySelector(`[data-panel="${lessonTab}"]`);
       if (seg && panel) {
@@ -654,6 +713,14 @@
     }
     const act = t.dataset.act;
     if (act === "openSheet") { openSheet(); return; }
+    if (act === "finishLesson") {
+      const panel = document.querySelector(`[data-panel="${lessonTab}"]`);
+      if (panel && !panel.querySelector(".see-you") && $app._bye) panel.insertAdjacentHTML("beforeend", $app._bye);
+      react(true);
+      const y = panel && panel.querySelector(".see-you");
+      if (y) y.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     if (act === "closeSheet") { closeSheet(); return; }
     if (act === "dismissTip") { S.prefs.voiceTip = true; save(); const v = document.getElementById("voiceTip"); if (v) v.remove(); return; }
     if (act === "toggleSearch") {
@@ -699,7 +766,7 @@
       const all = [...document.querySelectorAll(".quiz-q")];
       if (all.every(b => b.dataset.done) && !document.querySelector("[data-panel=quiz] .done-card")) {
         const right = all.filter(b => b.dataset.done === "right").length;
-        all[all.length - 1].closest(".card").insertAdjacentHTML("afterend", doneCard("這課完成了！", `小測驗答對 ${right} / ${all.length}。またあした！`));
+        all[all.length - 1].closest(".card").insertAdjacentHTML("afterend", doneCard("這課完成了！", `小測驗答對 ${right} / ${all.length}。學完跟我說一聲，下次就換下一課。`));
       }
       return;
     }
@@ -760,6 +827,7 @@
     const sh = document.getElementById("sheet");
     if (sh && !sh.hidden) { sh.classList.remove("open"); sh.hidden = true; } // 換頁時關掉設定面板
     if (parts[0] && parts[0] !== "lesson") $app._lesson = null; // 離開課程頁，下次回來從「介紹」開始
+    document.body.classList.remove("has-steps");
     try {
       if (!parts[0]) await viewToday();
       else if (parts[0] === "lessons") await viewLessons();
