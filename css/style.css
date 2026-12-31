@@ -571,7 +571,7 @@ body.has-steps { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 .keigo .k-h span { font-size: 12.5px; color: var(--muted); font-weight: 400; }
 .keigo .k-item { padding: 12px 0; border-bottom: 1px solid var(--line); }
 .keigo .k-item:last-child { border-bottom: 0; padding-bottom: 2px; }
-.keigo .k-who { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 1; padding: 4px 9px 4px 7px; border-radius: 999px; background: var(--lav); color: var(--lav-text); margin-bottom: 4px; }
+.keigo .k-who { display: flex; width: fit-content; align-items: center; gap: 4px; font-size: 12px; line-height: 1; padding: 4px 9px 4px 7px; border-radius: 999px; background: var(--lav); color: var(--lav-text); margin-bottom: 4px; }
 .keigo .k-who .msr { font-size: 15px; }
 .keigo .k-ja { font-family: var(--jp); font-size: 17px; font-weight: 500; line-height: 1.9; color: var(--ink); padding: 0 8px; margin-left: -8px; border-radius: 10px; display: inline-block; }
 .keigo .k-zh { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
