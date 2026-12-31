@@ -157,6 +157,8 @@ h2 .count { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--a
 .page-head { padding: 8px 2px 4px; }
 .jp { font-family: var(--jp); }
 ruby { display: inline-block; position: relative; padding-top: .25em; text-indent: 0; }
+ruby.spread { text-align: justify; text-align-last: justify; text-justify: inter-character; white-space: nowrap; }
+ruby.spread rt { text-align: center; text-align-last: auto; }
 ruby rt { font-size: 0.55em; color: var(--muted); font-family: var(--jp); position: absolute; left: 50%; bottom: calc(50% + .7em); transform: translateX(-50%); line-height: 1; white-space: nowrap; letter-spacing: 0; }
 body.no-furi ruby rt { visibility: hidden; }
 body.hide-zh .zh { filter: blur(6px); transition: filter .15s; cursor: pointer; }
@@ -184,7 +186,6 @@ body.hide-zh .zh.peek { filter: none; }
 .btn.small { padding: 4px 10px; font-size: 14px; }
 .btn:disabled { opacity: .5; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
-.pager { display: flex; justify-content: space-between; margin: 18px 0 8px; }
 
 /* 第一次的提示 */
 .tip-row {
@@ -299,8 +300,9 @@ body.hide-zh .zh.peek { filter: none; }
 .vocab-item:first-of-type { padding-top: 0; }
 .vocab-item .w { font-size: 18px; font-weight: 700; line-height: 1.9; }
 .vocab-item .kana { font-family: var(--jp); color: var(--muted); font-size: 13px; margin-left: 6px; }
-.vocab-item .v-word { font-family: var(--jp); color: var(--ink); display: inline-block; padding: 0 8px; margin-left: -8px; border-radius: 10px; }
-.vocab-item .v-mean { font-size: 14px; color: var(--ink); opacity: .72; line-height: 1.6; margin-top: 0; }
+.vocab-item .v-head { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0 16px; align-items: center; }
+.vocab-item .v-word { font-family: var(--jp); color: var(--ink); justify-self: start; padding: 0 8px; margin-left: -8px; border-radius: 10px; }
+.vocab-item .v-mean { font-size: 14px; color: var(--ink); opacity: .72; line-height: 1.6; }
 .vocab-item .v-ex { margin: 8px 0 2px; padding: 2px 0 2px 12px; border-left: 3px solid var(--accent-soft); }
 .vocab-item .v-ex .ja { font-family: var(--jp); font-size: 14.5px; color: var(--ink); line-height: 1.9; padding: 0 6px; margin-left: -6px; border-radius: 8px; display: inline; }
 .vocab-item .v-ex .ja.speaking { color: var(--accent-text); }
@@ -569,20 +571,26 @@ body.has-steps { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 .grammar .g-tip .msr { color: var(--lav-text); margin-top: 3px; flex: none; }
 .keigo .k-h { display: flex; align-items: baseline; gap: 8px; font-size: 15px; color: var(--ink); margin: 18px 0 2px; }
 .keigo .k-h span { font-size: 12.5px; color: var(--muted); font-weight: 400; }
-.keigo .k-item { padding: 12px 0; border-bottom: 1px solid var(--line); }
-.keigo .k-item:last-child { border-bottom: 0; padding-bottom: 2px; }
-.keigo .k-who { display: flex; width: fit-content; align-items: center; gap: 4px; font-size: 12px; line-height: 1; padding: 4px 9px 4px 7px; border-radius: 999px; background: var(--lav); color: var(--lav-text); margin-bottom: 4px; }
+.keigo .k-item { margin: 10px 0; padding: 12px 14px; border-radius: 16px; background: var(--accent-soft); }
+.keigo .k-who { display: flex; width: fit-content; align-items: center; gap: 4px; font-size: 12px; line-height: 1; padding: 4px 9px 4px 7px; border-radius: 999px; background: var(--card-solid); color: var(--lav-text); margin-bottom: 6px; }
 .keigo .k-who .msr { font-size: 15px; }
-.keigo .k-ja { font-family: var(--jp); font-size: 17px; font-weight: 500; line-height: 1.9; color: var(--ink); padding: 0 8px; margin-left: -8px; border-radius: 10px; display: inline-block; }
-.keigo .k-zh { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
-.keigo .k-plain { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 8px; padding: 6px 12px; border-radius: 12px; background: var(--accent-soft); }
-.keigo .k-lab { font-size: 12px; color: var(--accent-text); font-weight: 600; flex: none; }
-.keigo .k-plain .jp { font-family: var(--jp); font-size: 14.5px; color: var(--ink); line-height: 1.9; cursor: pointer; }
-.keigo .k-note { font-size: 13px; color: var(--muted); line-height: 1.7; margin-top: 6px; }
+.keigo .k-row { display: grid; grid-template-columns: 5.2em minmax(0, 1fr); gap: 0 10px; align-items: baseline; padding: 4px 0; }
+.keigo .k-row + .k-row { border-top: 1px dashed rgba(61, 111, 181, .18); }
+.keigo .k-lab { font-size: 12px; font-weight: 600; line-height: 1; padding: 5px 0; border-radius: 999px; text-align: center; align-self: center; }
+.keigo .k-polite .k-lab { background: var(--accent-text); color: #fff; }
+.keigo .k-casual .k-lab { background: var(--card-solid); color: var(--accent-text); }
+.keigo .k-jp { font-family: var(--jp); font-size: 16.5px; line-height: 1.9; color: var(--ink); cursor: pointer; }
+.keigo .k-casual .k-jp { font-weight: 400; }
+.keigo .k-polite .k-jp { font-weight: 500; }
+.keigo .k-zh { font-size: 13.5px; color: var(--ink); opacity: .7; line-height: 1.6; margin-top: 4px; }
+.keigo .k-note { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; color: var(--muted); line-height: 1.7; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(61, 111, 181, .12); }
+.keigo .k-note .msr { color: var(--accent-text); margin-top: 3px; flex: none; }
 /* 最後一步：去單字表、練習 */
 .more-links { margin: 18px 0 4px; }
 .more-links[hidden] { display: none; }
-.more-links h2 { font-size: 15px; color: var(--muted); font-weight: 600; margin: 0 0 8px 2px; display: flex; align-items: center; gap: 6px; }
-.more-links h2 .msr { font-size: 18px; }
-.more-links .row { display: flex; gap: 10px; }
-.more-links .btn { flex: 1; min-height: 48px; }
+.more-links .btn.block { margin: 0 0 4px; }
+.more-links .text-links { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 6px 2px 0; }
+.more-links .text-links a { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 6px; color: var(--accent-text); text-decoration: none; font-size: 14.5px; font-weight: 500; }
+.more-links .text-links a:first-child { justify-self: start; }
+.more-links .text-links a:last-child { justify-self: end; }
+.more-links .text-links .msr { font-size: 18px; }

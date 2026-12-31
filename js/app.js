@@ -35,10 +35,13 @@
     return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
   // {漢字|かな} → ruby
-  // 振假名浮在漢字上方，不把漢字撐開。假名比漢字寬時可以伸到旁邊的假名上方（最多 0.75 字），
-  // 旁邊不遠處有另一組振假名時只伸到中間，真的放不下才在旁邊留一點位置
+  // 假名比漢字長時：兩個字以上就把漢字撐開到跟假名一樣寬（字和字之間平均拉開，前後不留空）；
+  // 只有一個漢字時沒辦法拉開，就讓假名伸到旁邊的假名上方，真的放不下才在旁邊留位置
+  const rubyOver = (base, rd) => [...base].length >= 2 ? 0 : Math.max(0, ([...rd].length * 0.55 - 1) / 2);
   function rubyTag(base, rd, roomL, roomR) {
-    const over = Math.max(0, ([...rd].length * 0.55 - [...base].length) / 2);
+    const n = [...base].length, w = [...rd].length * 0.55;
+    if (n >= 2 && w > n + 0.05) return `<ruby class="spread" style="width:${w.toFixed(2)}em">${esc(base)}<rt>${esc(rd)}</rt></ruby>`;
+    const over = rubyOver(base, rd);
     const cap = r => Math.min(0.75, r == null ? 0.75 : r);
     const pl = Math.max(0, over - cap(roomL)), pr = Math.max(0, over - cap(roomR));
     const st = (pl > 0.01 || pr > 0.01) ? ` style="padding-left:${pl.toFixed(2)}em;padding-right:${pr.toFixed(2)}em"` : "";
@@ -50,7 +53,7 @@
     const ms = [...str.matchAll(re)];
     let out = "", last = 0;
     // 兩組振假名之間隔幾個字：對方用不到的空間都可以用，兩邊都要用時各分一半
-    const over = m => Math.max(0, ([...m[2]].length * 0.55 - [...m[1]].length) / 2);
+    const over = m => rubyOver(m[1], m[2]);
     const gap = (a, b, other) => { const g = [...str.slice(a.index + a[0].length, b.index)].length; return Math.max(g / 2, g - over(other)) + 0.1; }; // 假名字形兩側本來就有一點空白，緊貼時容許 0.1 字
     ms.forEach((m, i) => {
       const roomL = i > 0 ? gap(ms[i - 1], m, ms[i - 1]) : null;
@@ -433,13 +436,13 @@
     });
     if (G.keigo) {
       const K = G.keigo;
-      // 每句固定：對象標籤 → 日文 → 中文 → 「一般說法」對照框 → 解說
+      // 每句一張同底色的卡：對象標籤 → 「敬語」「一般說法」兩列同格式方便上下比較 → 中文意思 → 解說
+      const krow = (lab, cls, ja) => `<div class="k-row ${cls}"><span class="k-lab">${lab}</span><span class="k-jp say" ${sayAttr(ja)}>${furi(ja)}</span></div>`;
       const grp = (title, sub, list) => (list && list.length) ? `<h3 class="k-h">${esc(title)}<span>${esc(sub)}</span></h3>` + list.map(k => `<div class="k-item">
           ${k.who ? `<div class="k-who">${icon("record_voice_over", "sm")}${esc(k.who)}</div>` : ""}
-          <div class="k-ja say" ${sayAttr(k.ja)}>${furi(k.ja)}</div>
+          <div class="k-pair">${krow("敬語", "k-polite", k.ja)}${k.plain ? krow("一般說法", "k-casual", k.plain) : ""}</div>
           <div class="k-zh zh">${esc(k.zh || "")}</div>
-          ${k.plain ? `<div class="k-plain"><span class="k-lab">一般說法</span><span class="jp say" ${sayAttr(k.plain)}>${furi(k.plain)}</span></div>` : ""}
-          ${k.note ? `<div class="k-note">${furi(k.note)}</div>` : ""}</div>`).join("") : "";
+          ${k.note ? `<div class="k-note">${icon("lightbulb", "sm")}<span>${furi(k.note)}</span></div>` : ""}</div>`).join("") : "";
       h += `<section class="card grammar keigo"><h2>${icon("workspace_premium")}敬語</h2>` +
         (K.intro ? `<p class="g-point">${furi(K.intro)}</p>` : "") +
         grp("尊敬語", "抬高對方的動作", K.sonkei) + grp("謙讓語", "放低自己的動作", K.kenjo) + grp("丁寧語・其他", "", K.teinei) +
@@ -454,7 +457,6 @@
         <div class="choices">` + q.choices.map((c, ci) => `<button class="choice" data-qi="${qi}" data-ci="${ci}">${furi(c)}</button>`).join("") +
         `</div><div class="explain" hidden></div></div>`).join("") + `</section>`;
     }
-    if (L.vocab && L.vocab.length) h += `<a class="btn tonal block" href="#/practice?lesson=${encodeURIComponent(L.id)}">${icon("style")}用這課的單字練習</a>`;
     T.quiz = h;
 
     const tabs = LESSON_TABS.filter(t => T[t.id]);
@@ -497,11 +499,11 @@
     document.querySelectorAll("[data-last-only]").forEach(el => { el.hidden = notLast; });
   }
   function vocabRow(w) {
-    // 單字一行、中文意思在下面，例句縮進放在左側細線裡
+    // 單字在左、意思在右同一列（左欄固定比例，各列對齊）；例句在下面
     const word = `<span class="w">${rubyWord(w.ja, w.kana)}</span>`;
     return `<div class="vocab-item">
-      <div class="v-word say" ${sayAttr(w.kana || w.ja)}>${word}</div>
-      <div class="v-mean zh">${esc(w.zh)}</div>
+      <div class="v-head"><div class="v-word say" ${sayAttr(w.kana || w.ja)}>${word}</div>
+        <div class="v-mean zh">${esc(w.zh)}</div></div>
       ${w.ex ? `<div class="v-ex"><div class="ja say" ${sayAttr(w.ex)}>${furi(w.ex)}</div><div class="zh">${esc(w.exZh || "")}</div></div>` : ""}
     </div>`;
   }
@@ -526,11 +528,15 @@
     const bye = isToday ? `<div class="see-you">${mascot("cloud", "breathe")}<div><b class="say jp" ${sayAttr("またあした")}>またあした！</b><span>學完這課跟我說，下次就換下一課。</span></div></div>` : "";
     $app._stepsToday = !!isToday;
     const body = lessonHTML(L, isToday);
-    $app.innerHTML = body + `<div class="more-links" data-last-only><h2>${icon("explore")}接下來</h2><div class="row">
-        <a class="btn tonal" href="#/vocab">${icon("menu_book")}單字表</a><a class="btn tonal" href="#/practice">${icon("style")}練習</a></div></div>
-      <div class="pager" data-last-only>
-      ${prev ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(prev.id)}">${icon("chevron_left")}上一課</a>` : "<span></span>"}
-      ${next ? `<a class="btn tonal" href="#/lesson/${encodeURIComponent(next.id)}">下一課${icon("chevron_right")}</a>` : ""}</div>` +
+    // 最後一步的層次：主要動作在底部那顆（看完這課了／回到回顧），
+    // 次要是一顆「練習這課的單字」，其他（單字表、上一課、下一課）都是文字連結
+    $app.innerHTML = body + `<div class="more-links" data-last-only>
+        ${L.vocab && L.vocab.length ? `<a class="btn tonal block" href="#/practice?lesson=${encodeURIComponent(L.id)}">${icon("style")}練習這課的單字</a>` : ""}
+        <div class="text-links">
+          ${prev ? `<a href="#/lesson/${encodeURIComponent(prev.id)}">${icon("chevron_left", "sm")}上一課</a>` : "<span></span>"}
+          <a href="#/vocab">${icon("menu_book", "sm")}單字表</a>
+          ${next ? `<a href="#/lesson/${encodeURIComponent(next.id)}">下一課${icon("chevron_right", "sm")}</a>` : "<span></span>"}
+        </div></div>` +
       `<div class="step-bar" id="stepBar" data-today="${isToday ? "1" : "0"}">${stepBarHTML(isToday)}</div>`;
     $app._bye = bye;
     document.body.classList.add("has-steps");
